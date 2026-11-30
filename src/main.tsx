@@ -6,7 +6,7 @@ import '@fontsource/pt-mono/400.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import App from './App.tsx'
+import { Boot } from './Boot'
 import { DecisionRoom } from './room/DecisionRoom'
 import { AnimalStory } from './room/story/AnimalStory'
 import { isRoomRoute, storyRouteAnimal } from './room/roomRoute'
@@ -19,6 +19,6 @@ for (const [name, value] of Object.entries(palette)) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {isRoomRoute() ? <DecisionRoom /> : storyRouteAnimal() ? <AnimalStory animalId={storyRouteAnimal()!} onExit={() => window.history.back()} /> : <App />}
+    {isRoomRoute() ? <DecisionRoom /> : storyRouteAnimal() ? <AnimalStory animalId={storyRouteAnimal()!} onExit={() => window.history.back()} /> : <Boot />}
   </StrictMode>,
 )

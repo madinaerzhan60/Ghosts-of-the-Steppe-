@@ -18,6 +18,9 @@ export type AnimalStory = {
 
 export const STORY_UI = storiesData.ui;
 
+/** Texts of the small interactions (tiger, saiga, seal). */
+export const INTERACTION_TEXT = storiesData.interactions;
+
 const stories = storiesData.stories as Record<string, AnimalStory>;
 
 /** The animals that have a short story (the snow leopard has her own decision room). */
