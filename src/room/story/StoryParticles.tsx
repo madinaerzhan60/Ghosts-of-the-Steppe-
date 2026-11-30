@@ -2,8 +2,7 @@ import { useEffect, useRef } from 'react'
 import { LIGHT_MODE, REDUCED_MOTION } from '../../config/quality'
 import { palette } from '../../theme/palette'
 import { seededRandom } from '../../utils/random'
-import { KIND_BY_SEASON, createParticles, fireflyGlow, particleCount, stepParticles, type Kind, type Particle } from './particles'
-import type { Season } from './storyScenes'
+import { createParticles, fireflyGlow, particleCount, stepParticles, type Kind, type Particle } from './particles'
 
 /** Seconds for a season's particles to fade in or out. */
 const FADE_S = 1.2
@@ -45,6 +44,13 @@ function draw(ctx: CanvasRenderingContext2D, ps: Particle[], kind: Kind, t: numb
         ctx.fill()
         ctx.restore()
         break
+      case 'dust':
+        ctx.globalAlpha = alpha * 0.4
+        ctx.fillStyle = palette.ghost
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, p.r, 0, 6.283)
+        ctx.fill()
+        break
       case 'snow':
         ctx.globalAlpha = alpha * 0.8
         ctx.fillStyle = palette.snow
@@ -58,16 +64,19 @@ function draw(ctx: CanvasRenderingContext2D, ps: Particle[], kind: Kind, t: numb
 }
 
 /**
- * Season particles on a 2D canvas over the scene: pollen (spring), fireflies (summer),
- * falling leaves (autumn), snow (winter). At most 80 (40 in light mode). A season change fades the
+ * Particles on a 2D canvas over the scene: pollen (spring), fireflies (summer), falling leaves
+ * (autumn), snow (winter), and warm dust. At most `max` (80 for the leopard, 60 for the animal
+ * stories; half of that in light mode). A season change fades the
  * old ones out, then the new ones in. Nothing is drawn with reduced motion.
  */
-export function StoryParticles({ season }: { season: Season | null }) {
+export function StoryParticles({ kind: wantedKind, max }: { kind: Kind | null; max: number }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const wanted = useRef<Kind | null>(null)
+  const most = useRef(max)
   useEffect(() => {
-    wanted.current = season ? KIND_BY_SEASON[season] : null
-  }, [season])
+    wanted.current = wantedKind
+    most.current = max
+  }, [wantedKind, max])
 
   useEffect(() => {
     const el = canvas.current
@@ -98,7 +107,7 @@ export function StoryParticles({ season }: { season: Season | null }) {
         alpha = Math.max(0, alpha - dt / FADE_S)
         if (alpha === 0) {
           kind = want
-          ps = kind ? createParticles(kind, particleCount(LIGHT_MODE), w, h, rand) : []
+          ps = kind ? createParticles(kind, particleCount(LIGHT_MODE, most.current), w, h, rand) : []
         }
       } else if (kind) {
         alpha = Math.min(1, alpha + dt / FADE_S)

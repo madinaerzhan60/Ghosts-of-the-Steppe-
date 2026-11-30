@@ -22,6 +22,7 @@ import { OpeningAnnouncer } from './ui/OpeningAnnouncer'
 import { SoundButton } from './ui/SoundButton'
 import { Subtitles } from './ui/Subtitles'
 import { DecisionRoom } from './room/DecisionRoom'
+import { AnimalStory } from './room/story/AnimalStory'
 import { attachWalkInput, setWalkLocked, setWalkStops } from './walk/walkInput'
 
 /** Device pixel ratio is capped here (Retina screens would otherwise render 4x the pixels). */
@@ -40,11 +41,14 @@ export default function App() {
   const awakening = useAwakeSnapshot()
   /** The snow leopard's decision room, opened from her awakened case. */
   const [roomOpen, setRoomOpen] = useState(false)
+  /** The tiger's, saiga's or seal's short story (an animal id), opened from its awakened case. */
+  const [storyOpen, setStoryOpen] = useState<string | null>(null)
+  const overlayOpen = roomOpen || storyOpen !== null
 
   // While a case wakes (or the room is open) the visitor cannot walk.
   useEffect(() => {
-    setWalkLocked(awakening.active !== null || roomOpen)
-  }, [awakening.active, roomOpen])
+    setWalkLocked(awakening.active !== null || overlayOpen)
+  }, [awakening.active, overlayOpen])
 
   // Wheel / trackpad, touch, arrow keys -> walking (and "next line" during the welcome).
   useEffect(() => attachWalkInput(), [])
@@ -79,7 +83,7 @@ export default function App() {
         flat
         shadows={false}
         dpr={dpr}
-        frameloop={roomOpen ? 'never' : 'always'}
+        frameloop={overlayOpen ? 'never' : 'always'}
         camera={{ position: [0, 1.2, 22], fov: 60, near: 0.1, far: 60 }}
         gl={{ antialias: false, powerPreference: 'high-performance' }}
       >
@@ -99,7 +103,7 @@ export default function App() {
         <DevPerf />
       </Canvas>
       {/* The hall's own interface is hidden (and unreachable) while the decision room is open. */}
-      <div style={{ visibility: roomOpen ? 'hidden' : 'visible' }}>
+      <div style={{ visibility: overlayOpen ? 'hidden' : 'visible' }}>
         <Subtitles
           text={awakening.active ? (awakening.line?.text ?? null) : (welcome.text ?? voice.subtitle)}
           color={awakening.line?.color}
@@ -111,16 +115,26 @@ export default function App() {
         <NextButton />
         <SoundButton />
         <WakeButton />
-        {awakening.active && awakening.panel && !roomOpen && (
+        {awakening.active && awakening.panel && !overlayOpen && (
           <AwakePanel
             key={awakening.active}
             caseId={awakening.active}
             onBack={leaveAwake}
             onEnterRoom={() => setRoomOpen(true)}
+            onEnterStory={setStoryOpen}
           />
         )}
       </div>
       {roomOpen && <DecisionRoom onExit={() => setRoomOpen(false)} />}
+      {storyOpen && (
+        <AnimalStory
+          animalId={storyOpen}
+          onExit={() => {
+            setStoryOpen(null)
+            leaveAwake() // "Back to the hall": the camera returns and walking works again
+          }}
+        />
+      )}
     </>
   )
 }

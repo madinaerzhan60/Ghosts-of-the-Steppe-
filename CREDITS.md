@@ -13,6 +13,10 @@ and converted into particle ghosts.
 | Seal | `public/models/seal.glb` | [jeremy](https://poly.pizza/u/jeremy) | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [Poly Pizza](https://poly.pizza/m/428MKgODp0H) |
 | Saiga | `public/models/saiga.glb` | Model created with Meshy | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Meshy](https://www.meshy.ai) |
 
+## Story illustrations
+
+Story illustrations generated with ChatGPT (OpenAI); animated with Google Flow (Veo).
+
 ## Fonts
 
 | Font | Author | License |

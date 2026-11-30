@@ -174,3 +174,139 @@
     transition-duration: 0.01s;
   }
 }
+
+/* ---------- animal stories ---------- */
+
+.story.is-blurred .story__canvas {
+  filter: blur(16px) brightness(0.6);
+  transform: scale(1.04); /* hides the soft edge of the blur */
+  transition: filter 1.2s ease;
+}
+
+.story__canvas {
+  transition: filter 1.2s ease;
+}
+
+.story-skiplink {
+  position: fixed;
+  right: max(2vw, 16px);
+  bottom: max(3vh, 18px);
+  padding: 8px 4px;
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--color-lamp);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  opacity: 0.75;
+  cursor: pointer;
+  text-shadow: 0 0 8px var(--color-background);
+}
+
+.story-skiplink:hover,
+.story-skiplink:focus-visible {
+  opacity: 1;
+}
+
+.story-skiplink:focus-visible {
+  outline: 2px solid var(--color-uki);
+  outline-offset: 3px;
+}
+
+/* The facts card: paper, warm, centred over the blurred scene. */
+.story-facts {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(38rem, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 26px 28px;
+  color: var(--color-background);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-lamp) 96%, white), var(--color-lamp));
+  border: 1px solid color-mix(in srgb, var(--color-ghost) 70%, var(--color-background));
+  border-radius: 6px;
+  box-shadow:
+    0 12px 40px color-mix(in srgb, var(--color-background) 80%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--color-lamp) 25%, transparent),
+    inset 0 0 28px color-mix(in srgb, var(--color-ghost) 22%, transparent);
+  animation: story-in 1.4s ease both;
+  pointer-events: auto;
+}
+
+.story-facts__title {
+  margin: 0;
+  font-family: 'Forum', Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(28px, 4vw, 40px);
+  line-height: 1.1;
+}
+
+.story-facts__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 14px;
+}
+
+.story-facts__list li {
+  display: grid;
+  grid-template-columns: 4.2rem 1fr;
+  column-gap: 12px;
+  row-gap: 2px;
+  font-family: 'Golos Text', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.story-facts__year {
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 14px;
+  padding-top: 1px;
+}
+
+.story-facts__sources {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.story-facts a {
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 12px;
+  color: var(--color-background);
+  text-underline-offset: 3px;
+}
+
+.story-facts__fund {
+  margin: 0;
+  font-family: 'Golos Text', system-ui, sans-serif;
+  font-size: 14px;
+}
+
+.story-facts .room-button {
+  color: var(--color-lamp);
+  background: var(--color-background);
+  border-color: var(--color-background);
+  align-self: flex-end;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story.is-blurred .story__canvas,
+  .story__canvas {
+    transition-duration: 0.01s;
+  }
+  .story-facts {
+    animation-duration: 0.01s;
+  }
+}

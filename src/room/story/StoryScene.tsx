@@ -4,6 +4,7 @@ import { LIGHT_MODE } from '../../config/quality'
 import { ParallaxDriver } from './ParallaxDriver'
 import { keepOnly, loadScene } from './storyAssets'
 import { StoryLayer } from './StoryLayer'
+import { KIND_BY_SEASON, MAX_PARTICLES } from './particles'
 import { StoryParticles } from './StoryParticles'
 import type { Story } from './storyScenes'
 import { useParallaxInput } from './useParallaxInput'
@@ -18,8 +19,9 @@ type Stack = { shown: string; layers: Layer[]; count: number }
  * colder look for harmful (A) scenes. Only the scene on screen and the next ones are loaded.
  * The story's text and cards go in `children`, above the picture.
  */
-export function StoryScene({ story, children }: { story: Story; children?: ReactNode }) {
+export function StoryScene({ story, blurred = false, children }: { story: Story; /** Blur and darken the picture (a card is on top). */ blurred?: boolean; children?: ReactNode }) {
   const { id, season, bad, next } = story
+  const particles = story.particles !== undefined ? story.particles : season ? KIND_BY_SEASON[season] : null
   useParallaxInput()
 
   // A new scene goes on top of the stack and fades in; the ones below stay until it has.
@@ -42,7 +44,7 @@ export function StoryScene({ story, children }: { story: Story; children?: React
   }, [wanted, layerCount])
 
   return (
-    <div className={bad ? 'story is-bad' : 'story'} data-scene={id}>
+    <div className={`story${bad ? ' is-bad' : ''}${blurred ? ' is-blurred' : ''}`} data-scene={id}>
       <Canvas
         flat
         frameloop="always"
@@ -57,7 +59,7 @@ export function StoryScene({ story, children }: { story: Story; children?: React
       </Canvas>
       <div className="story__tint" />
       <div className="story__vignette" />
-      <StoryParticles season={season} />
+      <StoryParticles kind={particles} max={story.maxParticles ?? MAX_PARTICLES} />
       <div className="story__shade" />
       {children}
     </div>

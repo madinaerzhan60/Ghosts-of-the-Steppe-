@@ -42,7 +42,7 @@
     },
     "color": "#ff8a3d",
     "wakeLine": {
-      "en": "TODO: the line the turan tiger says when it wakes"
+      "en": "Do you hear the reeds? I used to walk here."
     }
   },
   {
@@ -63,7 +63,7 @@
     ],
     "color": "#ffd166",
     "wakeLine": {
-      "en": "TODO: the line the saiga says when it wakes"
+      "en": "Listen… can you hear the herd running?"
     }
   },
   {
@@ -117,7 +117,7 @@
     },
     "color": "#9fe8ff",
     "wakeLine": {
-      "en": "TODO: the line the snow leopard says when it wakes"
+      "en": "You came for me."
     }
   },
   {
@@ -138,7 +138,7 @@
     ],
     "color": "#5ee6d0",
     "wakeLine": {
-      "en": "TODO: the line the caspian seal says when it wakes"
+      "en": "Is the ice still there?"
     }
   }
 ]

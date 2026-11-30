@@ -1,7 +1,7 @@
 import type { Season } from './storyScenes.ts'
 
 /** Ambient particles for the 2D story scenes. Pure: no canvas, no clock. */
-export type Kind = 'pollen' | 'fireflies' | 'leaves' | 'snow'
+export type Kind = 'pollen' | 'fireflies' | 'leaves' | 'snow' | 'dust'
 
 export const KIND_BY_SEASON: Record<Season, Kind> = {
   spring: 'pollen',
@@ -27,8 +27,10 @@ export type Particle = {
   spin: number
 }
 
-export function particleCount(light: boolean): number {
-  return light ? MAX_PARTICLES / 2 : MAX_PARTICLES
+/** How many to draw: `max` (at most 80), half of it in light mode. */
+export function particleCount(light: boolean, max: number = MAX_PARTICLES): number {
+  const m = Math.max(0, Math.min(MAX_PARTICLES, Number.isFinite(max) ? max : MAX_PARTICLES))
+  return light ? Math.floor(m / 2) : Math.floor(m)
 }
 
 function spawn(kind: Kind, w: number, h: number, rand: () => number, anywhere: boolean): Particle {
@@ -36,6 +38,8 @@ function spawn(kind: Kind, w: number, h: number, rand: () => number, anywhere: b
   switch (kind) {
     case 'pollen': // tiny motes rising slowly on a warm breeze
       return { ...base, x: rand() * w, y: anywhere ? rand() * h : h + 10, vx: 6 + rand() * 10, vy: -(6 + rand() * 12), r: 1 + rand() * 1.8 }
+    case 'dust': // warm motes floating slowly across the picture
+      return { ...base, x: rand() * w, y: rand() * h, vx: 5 + rand() * 9, vy: (rand() - 0.5) * 6, r: 1.4 + rand() * 2.2 }
     case 'fireflies': // wander, then pulse
       return { ...base, x: rand() * w, y: h * (0.35 + rand() * 0.6), vx: (rand() - 0.5) * 14, vy: (rand() - 0.5) * 10, r: 1.6 + rand() * 1.8 }
     case 'leaves': // fall, swaying
@@ -55,7 +59,7 @@ export function stepParticles(ps: Particle[], kind: Kind, dt: number, t: number,
   const d = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 0
   for (let i = 0; i < ps.length; i++) {
     const p = ps[i]!
-    const sway = kind === 'leaves' ? Math.sin(t * 1.1 + p.phase) * 18 : kind === 'snow' ? Math.sin(t * 0.7 + p.phase) * 8 : kind === 'pollen' ? Math.sin(t * 0.5 + p.phase) * 6 : 0
+    const sway = kind === 'leaves' ? Math.sin(t * 1.1 + p.phase) * 18 : kind === 'snow' ? Math.sin(t * 0.7 + p.phase) * 8 : kind === 'pollen' ? Math.sin(t * 0.5 + p.phase) * 6 : kind === 'dust' ? Math.sin(t * 0.4 + p.phase) * 5 : 0
     p.x += (p.vx + sway) * d
     p.y += p.vy * d
     p.angle += p.spin * d

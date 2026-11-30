@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
+import { getStory } from '../content/loadStories'
 import { getCaseAnimal } from './animalInfo'
 import './awaken.css'
 
@@ -8,23 +9,20 @@ type Props = {
   onBack: () => void
   /** Opens the snow leopard's decision room. */
   onEnterRoom: () => void
+  /** Opens the short illustrated story of the tiger, the saiga or the seal. */
+  onEnterStory: (animalId: string) => void
 }
-
-/** Facts still to be written show up in dev builds only, so the layout can be checked. */
-const SHOW_TODO = import.meta.env.DEV
-const FACT_SLOTS = 3
 
 /**
  * What the visitor can do once an animal has woken:
- *  snow leopard – enter her story (the decision room)
- *  Turan tiger  – "Hear his story" (a placeholder: his room comes next)
- *  the others   – three facts with their sources
- * and always: back to the hall.
+ *  snow leopard           – "Enter her story" (the decision room)
+ *  Turan tiger            – "Hear his story"
+ *  saiga, Caspian seal    – "Hear her story"
+ * and always: back to the hall. (Each story ends with the animal's sourced facts.)
  */
-export function AwakePanel({ caseId, onBack, onEnterRoom }: Props) {
+export function AwakePanel({ caseId, onBack, onEnterRoom, onEnterStory }: Props) {
   const info = getCaseAnimal(caseId)
   const first = useRef<HTMLButtonElement>(null)
-  const [note, setNote] = useState<string | null>(null)
 
   // Keyboard visitors land on the first button; Escape goes back to the hall.
   useEffect(() => {
@@ -37,8 +35,7 @@ export function AwakePanel({ caseId, onBack, onEnterRoom }: Props) {
   }, [onBack, caseId])
 
   if (!info) return null
-  const showFacts = info.id !== 'snow-leopard' && info.id !== 'turan-tiger'
-  const todoSlots = SHOW_TODO ? Math.max(0, FACT_SLOTS - info.facts.length) : 0
+  const story = getStory(info.id)
 
   return (
     <section
@@ -51,56 +48,26 @@ export function AwakePanel({ caseId, onBack, onEnterRoom }: Props) {
         {info.name}
       </h2>
 
-      {showFacts && (info.facts.length > 0 || todoSlots > 0) && (
-        <ul className="awake-panel__facts">
-          {info.facts.map((fact) => (
-            <li key={fact.text.en}>
-              <span>{fact.text.en}</span>
-              <span className="awake-panel__sources">
-                {[fact.source, ...(fact.moreSources ?? [])].map((url, i, all) => (
-                  <a key={url} href={url} target="_blank" rel="noopener noreferrer">
-                    {all.length > 1 ? `Source ${i + 1}` : 'Source'}
-                  </a>
-                ))}
-              </span>
-            </li>
-          ))}
-          {Array.from({ length: todoSlots }, (_, i) => (
-            <li key={`todo-${i}`} className="awake-panel__todo">
-              TODO: fact {info.facts.length + i + 1} (with a source)
-            </li>
-          ))}
-        </ul>
-      )}
-
       <div className="awake-panel__buttons">
         {info.id === 'snow-leopard' && (
           <button ref={first} type="button" className="awake-button awake-button--primary" onClick={onEnterRoom}>
             Enter her story
           </button>
         )}
-        {info.id === 'turan-tiger' && (
+        {story && (
           <button
             ref={first}
             type="button"
             className="awake-button awake-button--primary"
-            onClick={() => setNote('His story is coming soon.')}
+            onClick={() => onEnterStory(info.id)}
           >
-            Hear his story
+            Hear {story.pronoun} story
           </button>
         )}
-        <button
-          ref={showFacts ? first : undefined}
-          type="button"
-          className="awake-button"
-          onClick={onBack}
-        >
+        <button type="button" className="awake-button" onClick={onBack}>
           Back to the hall
         </button>
       </div>
-      <p className="awake-panel__note" role="status">
-        {note}
-      </p>
     </section>
   )
 }

@@ -1,5 +1,6 @@
 import { DECISION_COUNT, epilogue, type Choice } from '../decisions.ts' // with extension: the tests run it in Node
 import type { Phase } from '../roomFlow.ts'
+import type { Kind } from './particles.ts'
 
 /**
  * Which illustrated scene the snow leopard story shows. Pure: a phase and the visitor's
@@ -53,6 +54,10 @@ export type Story = {
   bad: boolean
   /** Scenes that may come next (to preload). */
   next: string[]
+  /** Particles to draw instead of the season's (the animal stories). */
+  particles?: Kind | null
+  /** Most particles on screen (default 80). */
+  maxParticles?: number
 }
 
 const clampSeason = (n: number) => Math.min(DECISION_COUNT - 1, Math.max(0, n))

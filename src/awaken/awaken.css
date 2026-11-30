@@ -61,40 +61,6 @@
   text-shadow: 0 0 18px color-mix(in srgb, var(--animal) 45%, transparent);
 }
 
-.awake-panel__facts {
-  margin: 0 0 14px;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 10px;
-  font-size: 14px;
-  line-height: 1.45;
-}
-
-.awake-panel__facts li {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.awake-panel__sources {
-  display: flex;
-  gap: 12px;
-}
-
-.awake-panel__sources a {
-  font-family: 'PT Mono', ui-monospace, monospace;
-  font-size: 12px;
-  color: var(--color-uki);
-  text-underline-offset: 3px;
-}
-
-.awake-panel__todo {
-  font-family: 'PT Mono', ui-monospace, monospace;
-  font-size: 12px;
-  color: var(--color-fog);
-}
-
 .awake-panel__buttons {
   display: flex;
   flex-wrap: wrap;
@@ -129,14 +95,6 @@
 .awake-button:focus-visible {
   outline: 2px solid var(--color-uki);
   outline-offset: 3px;
-}
-
-.awake-panel__note {
-  min-height: 1.2em;
-  margin: 10px 0 0;
-  font-family: 'PT Mono', ui-monospace, monospace;
-  font-size: 12px;
-  color: var(--color-fog);
 }
 
 @keyframes awake-fade-in {

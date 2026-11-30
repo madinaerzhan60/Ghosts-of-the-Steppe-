@@ -1,5 +1,5 @@
 import { REDUCED_MOTION } from '../../config/quality'
-import { sceneFiles } from './storyScenes'
+import { anySceneFiles } from './animalStories'
 
 /** The files of one scene, loaded. `video` is null when the scene has none or videos are off. */
 export type SceneAssets = {
@@ -49,7 +49,7 @@ const videos = new Map<string, HTMLVideoElement>()
 export function loadScene(id: string): Promise<SceneAssets> {
   const hit = cache.get(id)
   if (hit) return hit
-  const files = sceneFiles(id)
+  const files = anySceneFiles(id)
   let video: HTMLVideoElement | null = null
   if (files.video && canUseVideo()) {
     video = makeVideo(files.video)
