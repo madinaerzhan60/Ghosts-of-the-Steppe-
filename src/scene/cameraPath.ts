@@ -1,6 +1,6 @@
 import { MathUtils, Vector3 } from 'three'
 import { OUTSIDE_CAMERA } from '../opening/openingLayout'
-import { CASES, CORRIDOR, EYE_HEIGHT, HALF_WIDTH, STOP_DISTANCE, STOP_SHIFT } from './layout'
+import { CASES, CORRIDOR, EYE_HEIGHT, HALF_WIDTH, stopPosition } from './layout'
 
 // The walk is measured in "pages" (one viewport height of scrolling = one page).
 // [0, OPENING_PAGES]           the opening, by fixed fractions (see OPENING below)
@@ -41,7 +41,7 @@ const hallWaypoints: Waypoint[] = [
     .sort((a, b) => b.z - a.z)
     .map((c) => ({
       // Shift slightly toward the opposite wall to face the case more directly.
-      pos: new Vector3(-c.side * STOP_SHIFT, EYE_HEIGHT, c.z + STOP_DISTANCE),
+      pos: new Vector3(stopPosition(c).x, EYE_HEIGHT, stopPosition(c).z),
       target: new Vector3(c.x, CASE_EYE, c.z),
       dwell: 4,
     })),

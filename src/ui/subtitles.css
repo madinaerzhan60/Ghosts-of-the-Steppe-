@@ -63,6 +63,14 @@
   }
 }
 
+/* Phones: the Next button sits bottom-right, so the subtitles stack above it, not under it. */
+@media (max-width: 640px) {
+  .subtitles {
+    bottom: calc(max(4vh, 18px) + 44px + 14px);
+    padding: 0 16px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .subtitles__line,
   .subtitles__ch {

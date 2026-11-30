@@ -22,7 +22,7 @@ Each fact below comes from `src/content/animals.json`.
 | Animal | Fact | Source |
 |---|---|---|
 | Turan tiger | The last Turan tiger in Kazakhstan was killed in 1948 (official data). | [Intellinews](https://www.intellinews.com/kazakhstan-launches-programme-to-reintroduce-tigers-to-lost-habitat-346533) |
-| Saiga | In the early 2000s the saiga was listed as critically endangered. In 2024 the people who saved it won the Earthshot Prize. | [Astana Times](https://astanatimes.com/?p=102616) |
+| Saiga | In the early 2000s the saiga was listed as critically endangered. In 2024 the people who saved it won the Earthshot Prize. | [Astana Times](https://astanatimes.com/2025/06/kazakhstan-to-donate-1500-saiga-antelopes-to-china-for-species-restoration-effort/) |
 | Snow leopard | In 1995 there were only 80–100 snow leopards in Kazakhstan. Today there are about 190. | [UNDP Kazakhstan](https://www.undp.org/kazakhstan/stories/achievements-kazakhstan-conservation-snow-leopard) |
 | Caspian seal | The Caspian seal lives only in the Caspian Sea. In autumn 2024, almost 2,000 dead seals were found on the coast of Mangystau. | [Caspian Post](https://caspianpost.com/kazakhstan/kazakhstan-to-establish-nature-reserve-for-caspian-seal-conservation) |
 

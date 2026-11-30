@@ -11,6 +11,10 @@
     "en": "scroll to walk",
     "ru": "прокрути, чтобы идти"
   },
+  "hintTouch": {
+    "en": "swipe or tap Next",
+    "ru": "проведи пальцем или нажми «Дальше»"
+  },
   "tap": {
     "en": "tap to begin",
     "ru": "нажми, чтобы начать"
@@ -32,6 +36,10 @@
   "continue": {
     "en": "scroll or press Next to continue",
     "ru": "прокрути или нажми «Дальше», чтобы продолжить"
+  },
+  "continueTouch": {
+    "en": "swipe or tap Next to continue",
+    "ru": "проведи пальцем или нажми «Дальше», чтобы продолжить"
   },
   "enter": {
     "en": "Enter",

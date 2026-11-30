@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { LANG } from '../content/lang'
-import opening from '../content/opening.json' with { type: 'json' }
 import { SUBTITLE_LETTER_MS } from '../guide/useGuideVoice'
+import { continueHintText, isTouchDevice } from './hintText'
 import { screenLayout } from './screenLayout'
 import './subtitles.css'
 
@@ -21,6 +21,7 @@ type Props = {
  * whisper; fade out slowly. Always on. Screen readers get the whole line at once.
  */
 export function Subtitles({ text, revealAll = false, awaitInput = false, color }: Props) {
+  const [touch] = useState(isTouchDevice)
   // Keep the last line in the DOM while it fades out.
   const [shown, setShown] = useState(text)
   const [typed, setTyped] = useState(0)
@@ -62,7 +63,7 @@ export function Subtitles({ text, revealAll = false, awaitInput = false, color }
   return (
     <div className="subtitles">
       <p className="visually-hidden" role="status" aria-live="polite">
-        {text ? (awaitInput ? `${text} (${opening.continue[LANG]})` : text) : ''}
+        {text ? (awaitInput ? `${text} (${continueHintText(touch, LANG)})` : text) : ''}
       </p>
       <p
         ref={line}

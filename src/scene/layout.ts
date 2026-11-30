@@ -21,6 +21,11 @@ export type CaseDef = {
   animal: string
 }
 
+/** Where the camera stands when it rests at a case: in front of it, shifted toward the opposite wall. */
+export function stopPosition(c: Pick<CaseDef, 'side' | 'z'>): { x: number; z: number } {
+  return { x: -c.side * STOP_SHIFT, z: c.z + STOP_DISTANCE }
+}
+
 /** Ceiling spot above each case (coordinates local to the case group). */
 export const LAMP = {
   y: 3.7,

@@ -7,6 +7,7 @@ import { getCameraPose, OPENING, OPENING_PAGES, openingFraction, TOTAL_PAGES } f
 import { awake } from '../awaken/awakeStore'
 import { getClosePose } from '../awaken/closePose'
 import { CASES } from './layout'
+import { facingCase } from './facingCase'
 import { nearestCase } from './nearestCase'
 
 const pos = new Vector3()
@@ -62,15 +63,10 @@ export function CameraRig() {
     openingLive.cameraZ = pos.z
     camera.lookAt(target)
 
-    let best = Infinity
-    for (const c of CASES) {
-      const d = (c.x - pos.x) ** 2 + (c.z - pos.z) ** 2
-      if (d < best) {
-        best = d
-        nearestCase.id = c.id
-      }
-    }
-    nearestCase.distance = Math.sqrt(best)
+    // The case in front of the camera (never the one just passed).
+    const facing = facingCase(pos.x, pos.z, CASES)
+    nearestCase.id = facing?.id ?? ''
+    nearestCase.distance = facing?.distance ?? Infinity
   })
 
   return null

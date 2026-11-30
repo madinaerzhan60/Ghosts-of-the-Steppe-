@@ -53,6 +53,13 @@
   }
 }
 
+/* Phones: keep the hint clear of the Next button in the bottom-right corner. */
+@media (max-width: 640px) {
+  .walk-hint {
+    bottom: max(11vh, 76px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .walk-hint__main {
     animation: none;

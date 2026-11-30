@@ -123,7 +123,7 @@ test("the final card has sourced facts for each story animal, and source links a
       assert.ok(hostOf(f.source).length > 0 && !hostOf(f.source).includes("/"), f.source);
     }
   }
-  assert.equal(hostOf("https://astanatimes.com/?p=102616"), "astanatimes.com");
+  assert.equal(hostOf("https://astanatimes.com/2025/06/kazakhstan-to-donate-1500-saiga-antelopes-to-china-for-species-restoration-effort/"), "astanatimes.com");
   assert.equal(hostOf("https://www.decadeonrestoration.org/ar/node/8174"), "decadeonrestoration.org");
   assert.equal(hostOf("not a url"), "not a url");
 });

@@ -15,7 +15,7 @@ let ready: Promise<void> | null = null
 export function loadOpeningFonts(): Promise<void> {
   if (!ready) {
     const forumText = opening.title[LANG] + opening.whisper[LANG]
-    const monoText = opening.hint[LANG] + opening.tap[LANG]
+    const monoText = opening.hint[LANG] + opening.hintTouch[LANG] + opening.tap[LANG]
     ready = Promise.all([
       document.fonts.load(`96px ${FONT.title}`, forumText),
       document.fonts.load(`48px ${FONT.label}`, monoText),

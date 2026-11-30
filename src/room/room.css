@@ -230,6 +230,23 @@
 }
 
 @media (max-width: 640px) {
+  /* A soft deep-indigo backing so the season and prompt stay readable over bright pictures. */
+  .room-decision {
+    position: relative;
+    isolation: isolate;
+  }
+  .room-decision::before {
+    content: '';
+    position: absolute;
+    inset: -56px -16px -18px;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--color-background) 86%, transparent) 60%,
+      transparent
+    );
+  }
   .room-cards {
     grid-template-columns: 1fr;
     gap: 10px;
