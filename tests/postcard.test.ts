@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { loadAnimals } from "../src/content/loadAnimals.ts";
@@ -12,7 +12,7 @@ import {
   postcardDate, postcardFileName, salutation, stampStates,
   siteUrl,
 } from "../src/postcard/postcardModel.ts";
-import { BACK_RECT, FRONT_RECT, renderPostcard, type Deps } from "../src/postcard/postcardImage.ts";
+import { BACK_RECT, FRONT_RECT, deliverPng, encodePng, renderPostcard, savePostcard, type Deps } from "../src/postcard/postcardImage.ts";
 import { waxSealSvg } from "../src/postcard/waxSeal.ts";
 import { PAW_PATH } from "../src/postcard/pawPrint.ts";
 import { SITE_URL } from "../src/config/site.ts";
@@ -255,4 +255,141 @@ test("the address on the back is the fixed site address, not the page the visito
   const model = readFileSync(new URL("../src/postcard/postcardModel.ts", import.meta.url), "utf8");
   const card = readFileSync(new URL("../src/postcard/Postcard.tsx", import.meta.url), "utf8");
   assert.ok(!/window\.location|location\??\.host/.test(model + card), "no page address on the card");
+});
+
+// ---- saving the picture ----
+
+/** A fake canvas that records what is drawn onto it, and every picture handed to drawImage. */
+function recordingDeps() {
+  const loaded: string[] = [];
+  const drawn: unknown[] = [];
+  const paths: string[] = [];
+  const ctx = new Proxy({} as Record<string, unknown>, {
+    get(target, prop: string) {
+      if (prop === "measureText") return (t: string) => ({ width: t.length * 12 });
+      if (prop === "createLinearGradient" || prop === "createRadialGradient") return () => ({ addColorStop() {} });
+      if (prop === "getImageData") return (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) });
+      if (prop === "drawImage") return (image: unknown) => void drawn.push(image);
+      return prop in target ? target[prop] : () => undefined;
+    },
+    set(target, prop: string, v) {
+      target[prop] = v;
+      return true;
+    },
+  });
+  const createCanvas: Deps["createCanvas"] = (width, height) =>
+    ({ width, height, getContext: () => ctx as unknown as CanvasRenderingContext2D }) as never;
+  const deps: Deps = {
+    createCanvas,
+    loadImage: async (src) => {
+      loaded.push(src);
+      return { src } as never;
+    },
+    loadFonts: async () => undefined,
+  };
+  (globalThis as { Path2D?: unknown }).Path2D = class {
+    constructor(d: string) {
+      paths.push(d);
+    }
+  };
+  return { deps, loaded, drawn, paths };
+}
+
+test("the save path never draws an SVG <img>: only same-origin .webp pictures, and the seal is drawn with paths", async () => {
+  const { deps, loaded, drawn, paths } = recordingDeps();
+  await renderPostcard(sampleData("Dana", "bright", ["turan-tiger", "snow-leopard", "saiga", "caspian-seal"]), deps);
+  assert.ok(loaded.length === 5, `the finale and four stamps, got ${loaded.length}`);
+  for (const src of loaded) {
+    assert.ok(src.startsWith("/") && src.endsWith(".webp"), `${src} is a same-origin .webp`);
+    assert.ok(!/svg|^data:/i.test(src), `${src} must not be an SVG or a data URL`);
+  }
+  for (const image of drawn) assert.ok(loaded.includes((image as { src: string }).src), "every drawn picture was loaded first");
+  assert.equal(new Set(drawn.map((i) => (i as { src: string }).src)).size, 5, "the finale and four stamps are the only pictures drawn");
+  assert.ok(paths.length >= 12, `the seal's wax, rim and face are Path2D paths (${paths.length})`);
+  const code = readFileSync(new URL("../src/postcard/postcardImage.ts", import.meta.url), "utf8");
+  assert.ok(!/waxSealSvg|image\/svg|\.svg/.test(code), "postcardImage.ts has no SVG picture");
+});
+
+test("every picture is decoded and the fonts are waited for before drawing", () => {
+  const code = readFileSync(new URL("../src/postcard/postcardImage.ts", import.meta.url), "utf8");
+  assert.match(code, /await img\.decode\(\)/);
+  assert.match(code, /document\.fonts\.load\(`700 150px Caveat`/);
+  assert.match(code, /document\.fonts\.load\(`64px Forum`/);
+  assert.match(code, /await document\.fonts\.ready/);
+});
+
+test("encodePng waits for toBlob's callback (toBlob itself returns nothing, in every browser)", async () => {
+  const blob = new Blob(["png"], { type: "image/png" });
+  const canvas = { width: 1, height: 1, getContext: () => null, toBlob: (cb: (b: Blob | null) => void) => void setTimeout(() => cb(blob), 5) };
+  assert.equal(await encodePng(canvas as never), blob, "the old code resolved with null before the callback ran");
+});
+
+test("encodePng falls back to toDataURL, and throws only when there is no PNG at all", async () => {
+  const dataUrl = "data:image/png;base64," + Buffer.from("png-bytes").toString("base64");
+  const noBlob = { width: 1, height: 1, getContext: () => null, toBlob: (cb: (b: Blob | null) => void) => cb(null), toDataURL: () => dataUrl };
+  const blob = await encodePng(noBlob as never);
+  assert.equal(blob.type, "image/png");
+  assert.equal(await blob.text(), "png-bytes");
+  await assert.rejects(encodePng({ width: 1, height: 1, getContext: () => null, toBlob: (cb: (b: Blob | null) => void) => cb(null) } as never), /no PNG/);
+  const tainted = { width: 1, height: 1, getContext: () => null, toDataURL: () => { throw new Error("SecurityError: tainted canvas"); } };
+  await assert.rejects(encodePng(tainted as never), /tainted/);
+});
+
+test("a failure logs the step that broke with console.error, and only a real failure says 'failed'", async () => {
+  const data = sampleData("Dana", "bright", ["turan-tiger"]);
+  const logged = mock.method(console, "error", () => undefined);
+  try {
+    const base = recordingDeps();
+    // load
+    const loadFails = await savePostcard(data, { ...base.deps, loadImage: async () => { throw new Error("404"); } });
+    assert.equal(loadFails, "failed");
+    // render
+    const renderFails = await savePostcard(data, { ...base.deps, createCanvas: () => ({ width: 1, height: 1, getContext: () => null }) });
+    assert.equal(renderFails, "failed");
+    // encode
+    const encodeFails = await savePostcard(data, { ...base.deps, createCanvas: (w, h) => ({ ...(base.deps.createCanvas(w, h) as object), toBlob: (cb: (b: Blob | null) => void) => cb(null) }) as never });
+    assert.equal(encodeFails, "failed");
+    const steps = logged.mock.calls.map((c) => String(c.arguments[0]));
+    assert.deepEqual(steps, ['[postcard] step "load" failed', '[postcard] step "render" failed', '[postcard] step "encode" failed']);
+    assert.ok(logged.mock.calls.every((c) => c.arguments[1] instanceof Error), "the caught exception is logged too");
+  } finally {
+    logged.mock.restore();
+  }
+});
+
+/** A page with just enough DOM for `deliverPng`. */
+function fakePage(download: boolean) {
+  const clicks: { href: string; download: string }[] = [];
+  const timers: number[] = [];
+  const anchor = () => (download ? { href: "", download: "", click() { clicks.push({ href: this.href, download: this.download }); }, remove() {} } : { href: "" });
+  (globalThis as Record<string, unknown>).document = { createElement: anchor, body: { appendChild() {} } };
+  (globalThis as Record<string, unknown>).window = { setTimeout: (_f: unknown, ms: number) => void timers.push(ms) };
+  return { clicks, timers };
+}
+
+test("where links can download: a temporary link is clicked, then the address is let go after 10 s", () => {
+  const { clicks, timers } = fakePage(true);
+  assert.equal(deliverPng(new Blob(["x"], { type: "image/png" }), "ghosts-of-the-steppe-Dana.png", null), "saved");
+  assert.equal(clicks.length, 1);
+  assert.equal(clicks[0]!.download, "ghosts-of-the-steppe-Dana.png");
+  assert.ok(clicks[0]!.href.startsWith("blob:"));
+  assert.deepEqual(timers, [10_000]);
+});
+
+test("where downloads are not supported (old iOS Safari): the picture opens in a new tab with 'Long-press' text", () => {
+  fakePage(false);
+  const body: { children: { tag: string; text?: string; src?: string }[]; style: { cssText: string }; replaceChildren(...n: never[]): void } = {
+    children: [],
+    style: { cssText: "" },
+    replaceChildren(...nodes) {
+      this.children = nodes as never;
+    },
+  };
+  const tab = { document: { title: "", body, createElement: (tag: string) => ({ tag, style: { cssText: "" } }) }, close() {} };
+  assert.equal(deliverPng(new Blob(["x"], { type: "image/png" }), "card.png", tab as never), "opened");
+  const [note, img] = body.children;
+  assert.equal((note as { textContent?: string }).textContent, "Long-press the picture to save it.");
+  assert.ok(img!.src!.startsWith("blob:"));
+  // No tab (a blocked pop-up) is a real failure.
+  assert.throws(() => deliverPng(new Blob(["x"]), "card.png", null), /blocked/);
 });
