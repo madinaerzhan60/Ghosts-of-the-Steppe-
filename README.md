@@ -47,3 +47,7 @@ All models, fonts and sounds are listed with author and license in [CREDITS.md](
 ## License
 
 MIT © Madina. See [LICENSE](LICENSE).
+
+## Deploy
+
+The project deploys to Vercel as a static Vite site. Import the repository in Vercel; `vercel.json` sets the framework (`vite`), the build command (`npm run build`) and the output directory (`dist`). Files under `/story`, `/models` and `/assets` are served with a one-year immutable cache, so rename a file when you change it. `source-art/` is not part of the build output.
