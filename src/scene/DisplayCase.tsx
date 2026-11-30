@@ -5,6 +5,7 @@ import { CaseAnimal } from './CaseAnimal'
 import { CaseFloorGlow } from './CaseFloorGlow'
 import { CaseGlass } from './CaseGlass'
 import { CaseLamp } from './CaseLamp'
+import { caseHover } from './caseHover'
 import { Dust } from './Dust'
 import { STOP_DISTANCE, STOP_SHIFT, type CaseDef } from './layout'
 import { ModelErrorBoundary } from './ModelErrorBoundary'
@@ -89,9 +90,11 @@ export function DisplayCase({ def, onSelect }: Props) {
         }}
         onPointerOver={(e) => {
           e.stopPropagation()
+          caseHover.id = def.id
           document.body.style.cursor = 'pointer'
         }}
         onPointerOut={() => {
+          if (caseHover.id === def.id) caseHover.id = null
           document.body.style.cursor = ''
         }}
       >

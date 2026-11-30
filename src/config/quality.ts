@@ -22,11 +22,6 @@ export const LIGHT_MODE = detectLightMode()
 export const MAX_POINTS_PER_GHOST = 20_000
 export const GHOST_POINTS = LIGHT_MODE ? 6_000 : MAX_POINTS_PER_GHOST
 
-/** Üki, the guide owl (a ghost, so within MAX_POINTS_PER_GHOST). */
-export const UKI_POINTS = LIGHT_MODE ? 2_500 : 6_000
-/** Ring buffer of fading trail particles while Üki flies. */
-export const UKI_TRAIL_POINTS = LIGHT_MODE ? 90 : 300
-
 /** Respect the OS "reduce motion" setting (calmer grass and drifting). */
 export const REDUCED_MOTION =
   typeof window !== 'undefined' &&

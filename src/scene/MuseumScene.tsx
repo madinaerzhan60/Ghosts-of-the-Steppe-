@@ -1,11 +1,8 @@
 import { Color } from 'three'
 import { AwakeDirector } from '../awaken/AwakeDirector'
 import { wakeCase } from '../awaken/wake'
-import type { GuideSpot } from '../guide/guideSpots'
-import { UkiGuide } from '../guide/UkiGuide'
 import { AtmosphereByPlace } from '../opening/AtmosphereByPlace'
 import { OpeningWorld } from '../opening/OpeningWorld'
-import { stageAtLeast, useStage } from '../opening/openingStore'
 import { palette } from '../theme/palette'
 import { CameraRig } from './CameraRig'
 import { Corridor } from './Corridor'
@@ -19,17 +16,7 @@ import './models' // starts preloading the GLB files
 // into a soft blue-teal haze instead of black.
 const fogColor = new Color(palette.background).lerp(new Color(palette.fog), 0.16)
 
-type Props = {
-  ukiSpeaking: boolean
-  ukiAudio: HTMLAudioElement | null
-  onUkiArrive: (spot: GuideSpot) => void
-  ukiWingsOpen: boolean
-  ukiPulseKey?: string
-}
-
-export function MuseumScene({ ukiSpeaking, ukiAudio, onUkiArrive, ukiWingsOpen, ukiPulseKey }: Props) {
-  const stage = useStage()
-
+export function MuseumScene() {
   return (
     <>
       <color attach="background" args={[palette.background]} />
@@ -47,16 +34,6 @@ export function MuseumScene({ ukiSpeaking, ukiAudio, onUkiArrive, ukiWingsOpen, 
         {CASES.map((def) => (
           <DisplayCase key={def.id} def={def} onSelect={wakeCase} />
         ))}
-        {/* Üki first appears above the museum doors, once the visitor reaches them. */}
-        {stageAtLeast(stage, 'arrive') && (
-          <UkiGuide
-            speaking={ukiSpeaking}
-            audio={ukiAudio}
-            onArrive={onUkiArrive}
-            wingsOpen={ukiWingsOpen}
-            pulseKey={ukiPulseKey}
-          />
-        )}
       </group>
     </>
   )

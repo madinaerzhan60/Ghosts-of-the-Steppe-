@@ -20,6 +20,12 @@
   "case": {
     "text": "This one has turned to stone. Touch the glass to remember it."
   },
+  "poke": [
+    { "text": "Hoo! Careful, my feathers tickle." },
+    { "text": "The lantern keeps the dark from sitting too close to me." },
+    { "text": "Walk slowly. Sleeping things dream better when it is quiet." },
+    { "text": "I count the stars from up here. I always lose count at the same place." }
+  ],
   "end": {
     "text": "The light ahead is waiting for those we remember."
   }

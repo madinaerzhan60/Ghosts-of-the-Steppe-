@@ -7,11 +7,14 @@ import { useAwakeSnapshot } from './awaken/useAwake'
 import { WakeButton } from './awaken/WakeButton'
 import { enableSound } from './audio/ambience'
 import { LIGHT_MODE } from './config/quality'
+import { POKE_LINES, type ScriptLine } from './content/script'
 import { DevPerf } from './dev/DevPerf'
 import { SPOT, type GuideSpot } from './guide/guideSpots'
+import { UkiGuide } from './guide/UkiGuide'
+import { pickLine } from './guide/pokeLines'
 import { useGuideVoice } from './guide/useGuideVoice'
 import { useWelcomeDialogue } from './guide/useWelcomeDialogue'
-import { advanceStage } from './opening/openingStore'
+import { advanceStage, getStage } from './opening/openingStore'
 import { WALK_STOPS } from './scene/cameraPath'
 import { Effects } from './scene/Effects'
 import { CASES } from './scene/layout'
@@ -78,6 +81,14 @@ export default function App() {
     [speak],
   )
 
+  // Clicking Üki in the hall: a short random line (never the same one twice in a row).
+  const lastPoke = useRef<ScriptLine | null>(null)
+  const handlePoke = useCallback(() => {
+    if (getStage() !== 'hall' || welcome.active || awakening.active) return
+    lastPoke.current = pickLine(POKE_LINES, lastPoke.current)
+    speak(lastPoke.current)
+  }, [speak, welcome.active, awakening.active])
+
   return (
     <>
       <Canvas
@@ -93,13 +104,7 @@ export default function App() {
             onChange={({ factor }) => setDpr(Math.round((MIN_DPR + (MAX_DPR - MIN_DPR) * factor) * 4) / 4)}
           />
         )}
-        <MuseumScene
-          ukiSpeaking={welcome.active || voice.speaking}
-          ukiAudio={voice.audio}
-          onUkiArrive={handleArrive}
-          ukiWingsOpen={welcome.active}
-          ukiPulseKey={welcome.active ? welcome.lineKey : undefined}
-        />
+        <MuseumScene />
         <Effects />
         <DevPerf />
       </Canvas>
@@ -111,6 +116,7 @@ export default function App() {
           revealAll={welcome.revealAll}
           awaitInput={welcome.active}
         />
+        <UkiGuide speaking={welcome.active || voice.speaking} paused={overlayOpen} onArrive={handleArrive} onPoke={handlePoke} />
         <OpeningAnnouncer />
         <WalkHint />
         <NextButton />

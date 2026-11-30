@@ -1,8 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
-import { MathUtils, Vector3, type PerspectiveCamera } from 'three'
+import { MathUtils, Vector3 } from 'three'
 import { getEntered, getStage, openingLive, stageAtLeast } from '../opening/openingStore'
-import { getWelcomePose } from '../opening/welcomeFraming'
 import { getWalkTarget, setWalkLimits, walkTo } from '../walk/walkInput'
 import { getCameraPose, OPENING, OPENING_PAGES, openingFraction, TOTAL_PAGES } from './cameraPath'
 import { awake } from '../awaken/awakeStore'
@@ -12,8 +11,6 @@ import { nearestCase } from './nearestCase'
 
 const pos = new Vector3()
 const target = new Vector3()
-const closePos = new Vector3()
-const closeTarget = new Vector3()
 const caseClosePos = new Vector3()
 const caseCloseTarget = new Vector3()
 
@@ -23,7 +20,7 @@ const FOLLOW = 2.2
 const GLIDE = 2.2
 
 export function CameraRig() {
-  const rig = useRef({ pages: 0, close: 0, awake: 0, entering: false })
+  const rig = useRef({ pages: 0, awake: 0, entering: false })
 
   useFrame(({ camera }, rawDelta) => {
     const delta = Math.min(rawDelta, 0.1)
@@ -49,17 +46,6 @@ export function CameraRig() {
 
     getCameraPose(r.pages, pos, target)
 
-    // Üki's welcome: the camera slowly moves in close while she glides down and
-    // speaks, then eases back as she flies to the doors.
-    const close = (stage === 'arrive' && openingLive.ukiWelcome) || stage === 'speak'
-    r.close = MathUtils.damp(r.close, close ? 1 : 0, close ? 0.75 : 0.9, delta)
-    if (r.close > 1e-3) {
-      getWelcomePose(camera as PerspectiveCamera, closePos, closeTarget)
-      const k = MathUtils.smootherstep(r.close, 0, 1)
-      pos.lerp(closePos, k)
-      target.lerp(closeTarget, k)
-    }
-
     // Awakening a case: glide close to its glass (and back again when the visitor leaves).
     r.awake = MathUtils.damp(r.awake, awake.active ? 1 : 0, GLIDE, delta)
     if (r.awake > 1e-3) {
@@ -73,6 +59,7 @@ export function CameraRig() {
     }
 
     camera.position.copy(pos)
+    openingLive.cameraZ = pos.z
     camera.lookAt(target)
 
     let best = Infinity

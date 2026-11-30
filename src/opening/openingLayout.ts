@@ -44,15 +44,6 @@ export const OUTSIDE_CAMERA = {
   door: { pos: new Vector3(0, GROUND_Y + 1.65, STEPS_FRONT_Z + 3.6), target: new Vector3(0, 2.6, 0) },
 } as const
 
-/** Üki: eyes open above the doors (under the window)... */
-export const UKI_PERCH = new Vector3(0, 3.45, FACADE.depth + 0.2)
-/** ...then it glides down and forms in front of the doors, close to the visitor... */
-export const UKI_WELCOME = new Vector3(0, 1.2, 2.4)
-/** ...and after the welcome flies to the doors. */
-export const UKI_DOOR = new Vector3(0, 2.0, FACADE.depth + PORCH.depth * 0.8)
-/** Üki is larger outside, seen against the big facade; normal size in the hall. */
-export const UKI_OUTSIDE_SCALE = 1.4
-
 /**
  * Sky (camera-relative, "at infinity"): a big low moon behind the right shoulder
  * of the museum roof, seen from the start of the path.

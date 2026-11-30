@@ -30,8 +30,8 @@ export const openingLive = {
   opening: 0,
   /** Door opening, 0 closed .. 1 fully open (written by the doors). */
   doorOpen: 0,
-  /** Üki is heading to / at the welcome spot in front of the doors (camera moves in). */
-  ukiWelcome: false,
+  /** Camera z in the hall, metres (written by CameraRig; Üki uses it to pick its spot). */
+  cameraZ: 22,
 }
 
 const listeners = new Set<() => void>()

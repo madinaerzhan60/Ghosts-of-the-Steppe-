@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { SCRIPT, type ScriptLineId } from '../content/script'
+import { SCRIPT, type ScriptLine, type ScriptLineId } from '../content/script'
 
 // One voice for the one guide. Module-level so it is created once and can be
 // mutated freely from callbacks (src, onended) outside React state.
@@ -36,8 +36,8 @@ export function useGuideVoice() {
   }, [audio])
 
   const speak = useCallback(
-    (id: ScriptLineId, onDone?: () => void) => {
-      const line = SCRIPT[id]
+    (id: ScriptLineId | ScriptLine, onDone?: () => void) => {
+      const line = typeof id === 'string' ? SCRIPT[id] : id
       const text = line.text
       window.clearTimeout(timer.current)
       done.current = onDone

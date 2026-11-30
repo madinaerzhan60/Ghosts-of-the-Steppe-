@@ -22,3 +22,6 @@ type Script = {
 export const SCRIPT: Script = (LANG === 'ru' ? ru : en) as Script
 
 export type ScriptLineId = 'case' | 'end'
+
+/** Short things Üki says when the visitor clicks him. English only (Russian is optional). */
+export const POKE_LINES: readonly ScriptLine[] = en.poke
