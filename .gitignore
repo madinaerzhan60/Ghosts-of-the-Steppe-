@@ -19,3 +19,6 @@ dist-ssr
 
 # QA screenshots (the report QA.md stays in the repo)
 qa-screens/
+
+# Scratch files
+.tmp/

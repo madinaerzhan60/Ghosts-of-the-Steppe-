@@ -8,7 +8,7 @@ import { postcard } from './postcardColors.ts'
 import { CARD_SIDE, PNG_SIZE, postcardFileName, type PostcardData, type StampId } from './postcardModel.ts'
 import { palette } from '../theme/palette.ts'
 import script from '../content/script.en.json' with { type: 'json' }
-import { waxSealSvg } from './waxSeal.ts'
+import { drawWaxSeal } from './waxSealCanvas.ts'
 
 export const FINALE_IMAGE = '/story/finale/finale.webp'
 
@@ -29,11 +29,11 @@ type CanvasLike = {
   height: number
   getContext(type: '2d'): CanvasRenderingContext2D | null
   toBlob?(callback: (blob: Blob | null) => void, type?: string): void
+  toDataURL?(type?: string): string
 }
 
 export type Assets = {
   finale: CanvasImageSource
-  seal: CanvasImageSource
   stamps: Record<StampId, CanvasImageSource>
   /** The camera trap photo, when the visitor took it. */
   trap?: CanvasImageSource | null
@@ -244,7 +244,8 @@ export function drawBack(ctx: CanvasRenderingContext2D, r: Rect, data: PostcardD
   ctx.save()
   ctx.translate(cx, cy)
   ctx.rotate((-8 * Math.PI) / 180)
-  ctx.drawImage(assets.seal, -sealSize / 2, -sealSize / 2, sealSize, sealSize)
+  ctx.translate(-sealSize / 2, -sealSize / 2)
+  drawWaxSeal(ctx, sealSize) // paths, not an SVG picture: an SVG image can taint the canvas
   ctx.restore()
 
   // The camera trap photo, a small print turned 5 degrees, between the seal and the small print.
@@ -312,23 +313,25 @@ export function drawPostcard(ctx: CanvasRenderingContext2D, data: PostcardData, 
   drawBack(ctx, BACK_RECT, data, assets)
 }
 
-/** Loads what the drawing needs, draws it, and returns the canvas (PNG_SIZE). */
-export async function renderPostcard(data: PostcardData, deps: Deps): Promise<CanvasLike> {
+/** Loads the pictures (the finale, the stamps and, if the visitor took it, the camera trap photo: all from this site) and the fonts. */
+export async function loadPostcardAssets(data: PostcardData, deps: Deps): Promise<Assets> {
   const texts = [data.name, data.title, data.letter.salutation, ...data.letter.paragraphs, data.letter.hope, data.frontNote, data.footer, data.url, script.postcard.game]
-  const [finale, seal, trap, ...stamps] = await Promise.all([
+  const [finale, trap, ...stamps] = await Promise.all([
     deps.loadImage(FINALE_IMAGE),
-    deps.loadImage(sealDataUrl()),
     // A photo that fails to load is simply left off the card.
     data.trapPhoto ? deps.loadImage(data.trapPhoto).catch(() => null) : null,
     ...data.stamps.map((s) => deps.loadImage(s.src)),
     deps.loadFonts(texts),
   ])
-  const assets: Assets = {
+  return {
     finale: finale!,
-    seal: seal!,
     stamps: Object.fromEntries(data.stamps.map((s, i) => [s.id, stamps[i]!])) as Assets['stamps'],
     trap: (trap as CanvasImageSource | null) ?? null,
   }
+}
+
+/** Draws the whole card onto a new canvas of PNG_SIZE. */
+export function paintPostcard(data: PostcardData, assets: Assets, deps: Deps): CanvasLike {
   const canvas = deps.createCanvas(PNG_SIZE.width, PNG_SIZE.height)
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('Canvas is not available')
@@ -336,8 +339,9 @@ export async function renderPostcard(data: PostcardData, deps: Deps): Promise<Ca
   return canvas
 }
 
-function sealDataUrl(): string {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(waxSealSvg(400))}`
+/** Loads what the drawing needs, draws it, and returns the canvas (PNG_SIZE). */
+export async function renderPostcard(data: PostcardData, deps: Deps): Promise<CanvasLike> {
+  return paintPostcard(data, await loadPostcardAssets(data, deps), deps)
 }
 
 // ---- the browser's side ----
@@ -350,9 +354,17 @@ export const browserDeps: Deps = {
     return c
   },
   loadImage(src) {
+    // Same-origin pictures only. The image is drawn only after it is loaded AND decoded.
     return new Promise((resolve, reject) => {
       const img = new Image()
-      img.onload = () => resolve(img)
+      img.onload = async () => {
+        try {
+          await img.decode()
+        } catch {
+          // Some browsers reject decode() for an image that is already usable: it is loaded, so go on.
+        }
+        resolve(img)
+      }
       img.onerror = () => reject(new Error(`Could not load ${src}`))
       img.src = src
     })
@@ -361,33 +373,113 @@ export const browserDeps: Deps = {
     const sample = texts.join(' ')
     try {
       await Promise.all([
-        document.fonts.load(`700 100px Caveat`, sample),
-        document.fonts.load(`400 32px Caveat`, sample),
+        document.fonts.load(`700 150px Caveat`, sample),
+        document.fonts.load(`700 42px Caveat`, sample),
+        document.fonts.load(`400 34px Caveat`, sample),
+        document.fonts.load(`64px Forum`, sample),
         document.fonts.load(`38px Forum`, sample),
         document.fonts.load(`19px "PT Mono"`, sample),
       ])
-    } catch {
+      await document.fonts.ready
+    } catch (error) {
       // Draw with the fallback fonts rather than not at all.
+      console.warn('[postcard] fonts did not load, drawing with fallback fonts', error)
     }
   },
 }
 
-/** Draws the postcard and downloads "ghosts-of-the-steppe-{name}.png". Returns false on failure. */
-export async function savePostcard(data: PostcardData, deps: Deps = browserDeps): Promise<boolean> {
+/** The steps of saving, named so a failure says which one broke. */
+export type SaveStep = 'load' | 'render' | 'encode' | 'download'
+
+async function step<T>(name: SaveStep, work: () => T | Promise<T>): Promise<T> {
   try {
-    const canvas = await renderPostcard(data, deps)
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob?.(resolve, 'image/png') ?? resolve(null))
-    if (!blob) return false
-    const url = URL.createObjectURL(blob)
+    return await work()
+  } catch (error) {
+    console.error(`[postcard] step "${name}" failed`, error)
+    throw error
+  }
+}
+
+/** The canvas as a PNG: toBlob, or (if that gives nothing) toDataURL. A tainted canvas throws here. */
+export async function encodePng(canvas: CanvasLike): Promise<Blob> {
+  if (canvas.toBlob) {
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob!(resolve, 'image/png'))
+    if (blob) return blob
+  }
+  const url = canvas.toDataURL?.('image/png')
+  if (url?.startsWith('data:image/png;base64,')) {
+    const bytes = Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0))
+    return new Blob([bytes], { type: 'image/png' })
+  }
+  throw new Error('The canvas gave no PNG (toBlob returned nothing)')
+}
+
+/** True when a link's `download` attribute works here. Old iPhones and iPads (before iOS 13) lack it. */
+export function supportsDownload(): boolean {
+  return typeof document !== 'undefined' && 'download' in document.createElement('a')
+}
+
+/**
+ * Call this straight from the click, before anything is awaited: a browser without `download`
+ * gets a new tab for the picture, and only a click may open one. Returns null when it is not needed.
+ */
+export function prepareFallbackTab(): Window | null {
+  return supportsDownload() ? null : window.open('', '_blank')
+}
+
+/** The picture in a plain page: the picture and "Long-press the picture to save it". */
+function showInTab(tab: Window, url: string, fileName: string): void {
+  const doc = tab.document
+  doc.title = fileName
+  doc.body.style.cssText = `margin:0;padding:16px;background:${palette.background};color:${palette.cream};font:20px ${SERIF};text-align:center`
+  const note = doc.createElement('p')
+  note.textContent = script.postcard.longPress
+  const img = doc.createElement('img')
+  img.src = url
+  img.alt = fileName
+  img.style.cssText = 'display:block;max-width:100%;height:auto;margin:0 auto'
+  doc.body.replaceChildren(note, img)
+}
+
+/**
+ * Hands the picture to the visitor: a download where links can download, otherwise the picture in
+ * the prepared new tab. The temporary address is let go after a delay (the download has started).
+ */
+export function deliverPng(blob: Blob, fileName: string, tab: Window | null): 'saved' | 'opened' {
+  const url = URL.createObjectURL(blob)
+  if (supportsDownload()) {
     const link = document.createElement('a')
     link.href = url
-    link.download = postcardFileName(data.name)
+    link.download = fileName
     document.body.appendChild(link)
     link.click()
     link.remove()
     window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
-    return true
+    return 'saved'
+  }
+  if (!tab) {
+    URL.revokeObjectURL(url)
+    throw new Error('This browser cannot download the picture and the new tab was blocked')
+  }
+  showInTab(tab, url, fileName)
+  window.setTimeout(() => URL.revokeObjectURL(url), 10 * 60_000)
+  return 'opened'
+}
+
+export type SaveResult = 'saved' | 'opened' | 'failed'
+
+/**
+ * Draws the postcard and saves "ghosts-of-the-steppe-{name}.png". Each step (load, render, encode,
+ * download) logs its own exception with console.error; only a real failure gives 'failed'.
+ */
+export async function savePostcard(data: PostcardData, deps: Deps = browserDeps, tab: Window | null = null): Promise<SaveResult> {
+  try {
+    const assets = await step('load', () => loadPostcardAssets(data, deps))
+    const canvas = await step('render', () => paintPostcard(data, assets, deps))
+    const blob = await step('encode', () => encodePng(canvas))
+    return await step('download', () => deliverPng(blob, postcardFileName(data.name), tab))
   } catch {
-    return false
+    tab?.close()
+    return 'failed'
   }
 }

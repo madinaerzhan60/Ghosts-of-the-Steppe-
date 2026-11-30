@@ -118,7 +118,8 @@
         "But you came, and you remembered us. A name that is remembered does not go out.",
         "Please keep us in your memory, and tell someone."
       ]
-    }
+    },
+    "longPress": "Long-press the picture to save it."
   },
   "ui": {
     "light": "Light the lantern",

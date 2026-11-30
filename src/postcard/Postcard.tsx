@@ -10,7 +10,7 @@ import { hostOf } from '../room/story/animalStories'
 import { getLeopardEnding, trapPhotoTaken } from './endingStore'
 import { PostcardBack } from './PostcardBack'
 import { PostcardFront } from './PostcardFront'
-import { savePostcard } from './postcardImage'
+import { browserDeps, prepareFallbackTab, savePostcard } from './postcardImage'
 import { leanAngles, postcardData } from './postcardModel'
 import './postcard.css'
 
@@ -37,7 +37,6 @@ export function Postcard({ onAgain }: Props) {
         litCaseIds: CASE_IDS.filter(isLit),
         animals,
         date: new Date(),
-        location: window.location,
         trapPhoto: trapPhotoTaken(),
       }),
     [animals],
@@ -95,9 +94,10 @@ export function Postcard({ onAgain }: Props) {
   const save = async () => {
     setSaving(true)
     setFailed(false)
-    const ok = await savePostcard(data)
+    const tab = prepareFallbackTab() // before the first await: only the click may open a tab
+    const result = await savePostcard(data, browserDeps, tab)
     setSaving(false)
-    setFailed(!ok)
+    setFailed(result === 'failed')
   }
 
   return (

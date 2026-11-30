@@ -8,9 +8,17 @@ import { postcard } from './postcardColors.ts'
 export const SEAL_BOX = 200
 
 /** The wax: a round blob, a little different in every direction. */
-const WAX_PATH = smoothClosed(ellipsePoints(100, 100, 86, 84, 22, 8, 5.5, 5))
+export const WAX_PATH = smoothClosed(ellipsePoints(100, 100, 86, 84, 22, 8, 5.5, 5))
 /** A thinner blob inside: the raised rim of the seal. */
-const RIM_PATH = smoothClosed(ellipsePoints(100, 100, 70, 68, 28, 3, 1.6, 0))
+export const RIM_PATH = smoothClosed(ellipsePoints(100, 100, 70, 68, 28, 3, 1.6, 0))
+
+/** The shapes of Üki's face, shared by the SVG above and the canvas drawing (waxSealCanvas.ts). */
+export const FACE_SHAPES = {
+  paths: [EAR_LEFT_PATH, EAR_RIGHT_PATH, HEAD_PATH],
+  eyes: [EYE.lx, EYE.rx].map((x) => ({ cx: x, cy: EYE.y, r: EYE.r })),
+  beak: BEAK_PATH,
+  head: { cx: HEAD.cx, cy: HEAD.cy },
+}
 
 /** Üki's face, centred on (0, 0) in head units; scaled into the seal below. */
 function face(fill: string, stroke: string): string {
@@ -30,7 +38,7 @@ function face(fill: string, stroke: string): string {
 }
 
 /** Where the owl sits: his head fills about 60% of the seal. */
-const FIT = `translate(100 104) scale(0.45) translate(${-HEAD.cx} ${-(HEAD.cy - 6)})`
+export const FIT = `translate(100 104) scale(0.45) translate(${-HEAD.cx} ${-(HEAD.cy - 6)})`
 
 /** The inside of the seal's <svg viewBox="0 0 200 200">. */
 export const WAX_SEAL_MARKUP =
