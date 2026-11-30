@@ -120,7 +120,9 @@ export const LANTERN_PIVOT = { x: 300, y: 476 } as const
 /** The lantern is drawn at this scale around the toes (small: Üki is the star, not the lantern). */
 export const LANTERN_SCALE = 0.7
 
-export const BODY_PATH = smoothClosed(eggPoints(BODY_CX, BODY_CY, 78, 92, 22, 11, 1.2))
+/** The egg-shaped body. */
+export const BODY = { cx: BODY_CX, cy: BODY_CY, rx: 78, ry: 92 } as const
+export const BODY_PATH = smoothClosed(eggPoints(BODY_CX, BODY_CY, BODY.rx, BODY.ry, 22, 11, 1.2))
 export const HEAD = { cx: 300, cy: 190, rx: 126, ry: 108 } as const
 export const HEAD_PATH = smoothClosed(ellipsePoints(HEAD.cx, HEAD.cy, HEAD.rx, HEAD.ry, 24, 23, 0.8, 1.5))
 
@@ -141,29 +143,76 @@ export const EAR_RIGHT_PATH = smoothClosed(jitter(mirrorPoints(TUFT_LEFT), 6, 0.
 export const EAR_LEFT_STRIPE = 'M232,98C226,88 224,78 229,73C238,77 246,87 251,100Z'
 export const EAR_RIGHT_STRIPE = 'M368,98C374,88 376,78 371,73C362,77 354,87 349,100Z'
 
-/** Inner wing in its own coordinates: shoulder at (0,0), a soft round paddle pointing toward -x. */
-const WING: Pt[] = [
-  [10, -30],
-  [-28, -44],
-  [-72, -42],
-  [-104, -22],
-  [-112, 2],
-  [-98, 26],
-  [-62, 40],
-  [-20, 40],
-  [10, 30],
-]
-export const WING_PATH = smoothClosed(jitter(WING, 9, 1.0))
-export const WRIST = { x: -96, y: 2 } as const
-export const WING_SCALLOPS = scallopRows(-52, 0, 54, 36, 2, 18, 18, 31)
+/**
+ * Wings: ONE continuous fan each (no hand segment). The root is hidden behind the body at the upper
+ * back; the fan opens outward and downward like a soft cape, with six rounded feather tips along its
+ * trailing edge (longest at the outer end), and lighter covert feathers near the root.
+ * Wing coordinates: the root is (0, 0) and the wing points toward -x (the right wing is mirrored).
+ * A point is given by an angle phi (degrees, positive = up from level) and a distance r from the root.
+ */
+export const WING_ROOT = { left: { x: 276, y: 340 }, right: { x: 324, y: 340 } } as const
+/** About as long as the body is tall. */
+export const WING_LENGTH = 172
+/** Tip distances from the root, from the outer (top) tip to the inner one: longest at the outer end. */
+export const WING_TIP_RADII = [172, 170, 158, 142, 124, 104] as const
+/** The fan is centred a little below level. */
+export const WING_FAN_CENTER = -8
+/** Tip angles of the resting fan (what `featherAngle` gives at mid spread), degrees from the fan centre. */
+export const REST_TIP_ANGLES: readonly number[] = Array.from({ length: 6 }, (_, i) => (i - 2.5) * 10.5)
 
-/** Four short, rounded paddle feathers fanned from the wrist: a scalloped wing edge. */
-export const PRIMARIES = [
-  { len: 66, width: 30 },
-  { len: 74, width: 32 },
-  { len: 74, width: 32 },
-  { len: 64, width: 30 },
-].map((f) => ({ ...f, d: paddlePath(WRIST.x, WRIST.y, f.len, f.width) }))
+const RAD = Math.PI / 180
+const f1 = (v: number) => v.toFixed(1)
+
+/** A point of the wing. The farther from the root, the more `bend` (degrees) it follows: a soft curve. */
+export function wingPoint(phi: number, r: number, bend = 0): Pt {
+  const a = (phi + bend * Math.pow(Math.max(0, r) / WING_LENGTH, 1.6)) * RAD
+  return [-r * Math.cos(a), -r * Math.sin(a)]
+}
+const pp = (p: Pt) => `${f1(p[0])},${f1(p[1])}`
+
+/**
+ * The whole wing as one closed path. `tipAngles` are the six feather angles (degrees, from the fan
+ * centre; the first is the top, outer tip); `bend` is how far the outer part of the fan is bent,
+ * degrees (the flap's lag): the fan curves smoothly, nothing turns separately.
+ */
+export function wingFanPath(bend: number, tipAngles: readonly number[] = REST_TIP_ANGLES): string {
+  const n = WING_TIP_RADII.length
+  const phis = WING_TIP_RADII.map((_, i) => WING_FAN_CENTER - (tipAngles[i] ?? REST_TIP_ANGLES[i]!))
+  const spacing = Math.abs(phis[0]! - phis[n - 1]!) / (n - 1)
+  const half = Math.max(3, spacing / 2)
+  const P = (phi: number, r: number): Pt => wingPoint(phi, r, bend)
+  const r0 = WING_TIP_RADII[0]
+  // Out along the leading edge (a smooth convex curve) to the first notch.
+  let d = `M0,0C${pp(P(phis[0]! + 52, 36))} ${pp(P(phis[0]! + 36, r0 * 0.6))} ${pp(P(phis[0]! + half, r0 * 0.88))}`
+  for (let i = 0; i < n; i++) {
+    const r = WING_TIP_RADII[i]!
+    const end =
+      i < n - 1
+        ? P(phis[i]! - half, Math.min(r, WING_TIP_RADII[i + 1]!) * 0.8)
+        : P(phis[i]! - half, r * 0.72)
+    // One soft, rounded feather tip: out to the tip and back in to the next notch.
+    d += `C${pp(P(phis[i]! + half * 1.15, r * 1.1))} ${pp(P(phis[i]! - half * 1.15, r * 1.1))} ${pp(end)}`
+  }
+  // Back to the root along the inner edge (hidden behind the body).
+  d += `C${pp(P(phis[n - 1]! - half - 14, WING_TIP_RADII[n - 1]! * 0.45))} ${pp(P(phis[n - 1]! - 6, 24))} 0,0Z`
+  return d
+}
+
+/** A row of small round covert feathers: a scalloped band from the root out to `radius`. */
+export function covertPath(radius: number, topDeg: number, bottomDeg: number, count: number): string {
+  const step = (topDeg - bottomDeg) / count
+  const P = (phi: number, r: number) => wingPoint(phi, r, 0)
+  let d = `M0,0L${pp(P(topDeg, radius * 0.8))}`
+  for (let i = 0; i < count; i++) {
+    const a0 = topDeg - i * step
+    const a1 = a0 - step
+    d += `C${pp(P(a0 - step * 0.05, radius * 1.1))} ${pp(P(a1 + step * 0.05, radius * 1.1))} ${pp(P(a1, radius * 0.8))}`
+  }
+  return d + 'Z'
+}
+/** Two rows of coverts near the root, the outer row lighter than the wing, the inner row lighter still. */
+export const COVERTS_OUTER = covertPath(100, 34, -50, 5)
+export const COVERTS_INNER = covertPath(66, 42, -58, 5)
 
 export const TAIL_PIVOT = { x: 300, y: 450 } as const
 /** Three short rounded tail feathers. */

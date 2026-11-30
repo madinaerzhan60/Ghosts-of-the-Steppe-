@@ -1,6 +1,8 @@
 // Üki's wing flap. Angles are in degrees, positive = wing raised. Pure functions.
 
-/** What the wings are doing. Maps to flight phases (see flight.ts) plus hover and the happy flap. */
+/** What the wings are doing. Maps to flight phases (see flight.ts) plus hover and the happy flap.
+ * One wing is a single fan: `mid`/`amp` swing all of it from the hidden root, `outerAmp` is a gentle
+ * bend of its outer half that lags a little (there is no separate hand). */
 export type FlapMode = 'hover' | 'launch' | 'cruise' | 'glide' | 'brake' | 'happy'
 
 export type WingPose = {
@@ -21,17 +23,20 @@ export const OUTER_LAG = 0.16
 /** Each primary feather trails the one before it by this share of a cycle. */
 export const FEATHER_LAG = 0.025
 
+/** The wing never swings more than this far from level, degrees (centre + swing + bend together). */
+export const MAX_FLAP_DEG = 35
+
 const POSES: Record<FlapMode, WingPose> = {
-  // Slow, soft beats while hanging in the air.
-  hover: { hz: 1.5, amp: 24, mid: 6, outerAmp: 18, spread: 0.45 },
-  // Fast, big beats when starting.
-  launch: { hz: 4.4, amp: 50, mid: 8, outerAmp: 34, spread: 0.3 },
-  cruise: { hz: 3.2, amp: 40, mid: 8, outerAmp: 28, spread: 0.35 },
+  // Half-open and a little lowered, like a soft cape; slow, gentle beats.
+  hover: { hz: 1.1, amp: 8, mid: -14, outerAmp: 6, spread: 0.5 },
+  // Wide open in flight, with bigger beats (still within +-35 degrees).
+  launch: { hz: 4.4, amp: 22, mid: 2, outerAmp: 10, spread: 1 },
+  cruise: { hz: 3.2, amp: 20, mid: 2, outerAmp: 9, spread: 1 },
   // Fully spread and still.
-  glide: { hz: 0, amp: 0, mid: 14, outerAmp: 0, spread: 1 },
+  glide: { hz: 0, amp: 0, mid: 12, outerAmp: 0, spread: 1 },
   // Wide, raised wings catching the air before stopping.
-  brake: { hz: 2.4, amp: 20, mid: 30, outerAmp: 16, spread: 0.85 },
-  happy: { hz: 4.6, amp: 55, mid: 10, outerAmp: 36, spread: 0.4 },
+  brake: { hz: 2.4, amp: 8, mid: 18, outerAmp: 6, spread: 1 },
+  happy: { hz: 4.6, amp: 22, mid: 4, outerAmp: 9, spread: 0.8 },
 }
 
 /** Target wing pose for a mode. With reduced motion the flap is slow and small. */

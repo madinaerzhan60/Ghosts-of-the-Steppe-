@@ -19,7 +19,8 @@ import { OWL_W } from './ukiLayout.ts'
 import type { Target } from './ukiLayout.ts'
 import { TAIL_FEATHERS } from './ukiShapes.ts'
 
-export const PRIMARY_COUNT = 4
+/** Feather tips along the trailing edge of a wing (5-6). */
+export const PRIMARY_COUNT = 6
 const DEG = 180 / Math.PI
 
 type Flight = {

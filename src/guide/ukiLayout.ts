@@ -11,7 +11,7 @@ export const VIEW_H = 560
 /** Ear tips to the bottom of the lantern. */
 export const OWL_H = DRAW_BOTTOM - DRAW_TOP
 /** Wing tip to wing tip when fully spread. */
-export const OWL_W = 500
+export const OWL_W = 400
 /** Üki's height at the welcome in front of the doors, share of the screen height (at most). */
 export const WELCOME_HEIGHT = 0.22
 /** Üki's height in the hall, px. */
