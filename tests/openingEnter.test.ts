@@ -29,10 +29,10 @@ test("only requestEnter (the Enter button or the open door) lets the visitor in,
   assert.equal(getEntered(), true);
 });
 
-test("clicking the museum from outside cannot wake a case behind its walls (the real cause of the jump into the hall)", () => {
-  const wake = source("awaken/wake.ts");
-  assert.ok(/if \(!stageAtLeast\(getStage\(\), 'hall'\)\) return false/.test(wake));
-  assert.ok(wake.indexOf("stageAtLeast(getStage()") < wake.indexOf("startAwake("));
+test("a lantern behind the museum walls cannot be lit from outside", () => {
+  const light = source("lantern/light.ts");
+  assert.ok(/if \(!stageAtLeast\(getStage\(\), 'hall'\)\) return false/.test(light));
+  assert.ok(light.indexOf("stageAtLeast(getStage()") < light.indexOf("lightCase(caseId)"));
 });
 
 test("the camera only walks past the doors once the visitor has entered", () => {

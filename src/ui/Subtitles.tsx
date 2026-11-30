@@ -14,13 +14,15 @@ type Props = {
   awaitInput?: boolean
   /** The speaker's own color (an awakened animal); default is Üki's ice-blue. */
   color?: string
+  /** Üki's opening lines: storybook style (Forum, cream, centered), each line fading in whole. */
+  storybook?: boolean
 }
 
 /**
  * Ice-blue subtitles at the bottom of the screen, typed letter by letter like a
- * whisper; fade out slowly. Always on. Screen readers get the whole line at once.
+ * whisper; fade out slowly. In `storybook` mode (the opening) the line is cream, centered and fades in whole. Always on. Screen readers get the whole line at once.
  */
-export function Subtitles({ text, revealAll = false, awaitInput = false, color }: Props) {
+export function Subtitles({ text, revealAll = false, awaitInput = false, color, storybook = false }: Props) {
   const [touch] = useState(isTouchDevice)
   // Keep the last line in the DOM while it fades out.
   const [shown, setShown] = useState(text)
@@ -38,12 +40,12 @@ export function Subtitles({ text, revealAll = false, awaitInput = false, color }
 
   const letters = shown ? Array.from(shown) : []
   const length = letters.length
-  const visible = revealAll ? length : typed
+  const visible = revealAll || storybook ? length : typed
   useEffect(() => {
-    if (!text || revealAll || typed >= length) return
+    if (!text || revealAll || storybook || typed >= length) return
     const id = window.setTimeout(() => setTyped((n) => n + 1), SUBTITLE_LETTER_MS)
     return () => window.clearTimeout(id)
-  }, [text, typed, length, revealAll])
+  }, [text, typed, length, revealAll, storybook])
 
   // Report where the subtitle block starts, so the camera keeps Üki above it.
   const line = useRef<HTMLParagraphElement>(null)
@@ -61,21 +63,24 @@ export function Subtitles({ text, revealAll = false, awaitInput = false, color }
 
   const done = !!text && visible >= length
   return (
-    <div className="subtitles">
+    <div className={storybook ? 'subtitles subtitles--storybook' : 'subtitles'}>
       <p className="visually-hidden" role="status" aria-live="polite">
         {text ? (awaitInput ? `${text} (${continueHintText(touch, LANG)})` : text) : ''}
       </p>
       <p
+        key={storybook ? shown : undefined}
         ref={line}
         className={text ? 'subtitles__line is-visible' : 'subtitles__line'}
         style={color ? { color } : undefined}
         aria-hidden="true"
       >
-        {letters.map((ch, i) => (
-          <span key={i} className={i < visible ? 'subtitles__ch is-on' : 'subtitles__ch'}>
-            {ch}
-          </span>
-        ))}
+        {storybook
+          ? shown
+          : letters.map((ch, i) => (
+              <span key={i} className={i < visible ? 'subtitles__ch is-on' : 'subtitles__ch'}>
+                {ch}
+              </span>
+            ))}
         <span className={awaitInput && done ? 'subtitles__more is-on' : 'subtitles__more'}>›</span>
       </p>
     </div>

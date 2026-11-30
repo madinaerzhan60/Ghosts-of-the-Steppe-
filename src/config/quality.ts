@@ -35,7 +35,5 @@ export const FIREFLIES = LIGHT_MODE ? 50 : 140
 /** Title particles (a ghost-like effect, so within MAX_POINTS_PER_GHOST). */
 export const TITLE_POINTS = LIGHT_MODE ? 3_000 : 6_000
 
-// Awakening in the hall: every awake animal is a particle ghost (within MAX_POINTS_PER_GHOST).
+// Lit lanterns in the hall: every lit animal is a particle ghost (within MAX_POINTS_PER_GHOST).
 export const HALL_GHOST_POINTS = LIGHT_MODE ? 3_000 : 9_000
-/** Crack lines on the glass: fewer branches in light mode. */
-export const CRACK_BRANCHES = LIGHT_MODE ? 4 : 7

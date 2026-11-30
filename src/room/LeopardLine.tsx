@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react'
-
-/** Seconds between the lines of one beat: slow enough to read each one. */
-export const LINE_STEP_SECONDS = 3
+import { lineStart, WORD_STEP_SECONDS, wordsOf } from './captionTiming'
 
 type Props = {
   /** The lines of the current beat, or null when nobody is speaking. */
@@ -13,8 +11,8 @@ type Props = {
 }
 
 /**
- * Subtitles for one beat of the story: 2-3 short lines that fade in one after another
- * and out slowly. Always on; screen readers get the whole beat when it changes.
+ * Subtitles for one beat of the story: 2-3 short lines. Each line appears word by word, the next
+ * line follows after a short pause (see captionTiming.ts), and the beat fades out slowly. Always on; screen readers get the whole beat when it changes.
  */
 export function LeopardLine({ lines, speaker, tone = 'leopard' }: Props) {
   // Keep the last beat in the DOM while it fades out.
@@ -35,11 +33,24 @@ export function LeopardLine({ lines, speaker, tone = 'leopard' }: Props) {
             <span className="room-line__who">{speaker}</span>
             {/* New key = the lines fade in from the start again. */}
             <div key={key ?? shown.join('|')}>
-              {shown.map((text, i) => (
-                <p key={i} className="room-line__row" style={{ animationDelay: `${i * LINE_STEP_SECONDS}s` }}>
-                  “{text}”
-                </p>
-              ))}
+              {shown.map((text, i) => {
+                const start = lineStart(shown, i)
+                const words = wordsOf(text)
+                return (
+                  <p key={i} className="room-line__row">
+                    {'“'}
+                    {words.map((word, w) => (
+                      <span key={w}>
+                        <span className="room-line__word" style={{ animationDelay: `${start + w * WORD_STEP_SECONDS}s` }}>
+                          {word}
+                        </span>
+                        {w < words.length - 1 ? ' ' : ''}
+                      </span>
+                    ))}
+                    {'”'}
+                  </p>
+                )
+              })}
             </div>
           </>
         )}

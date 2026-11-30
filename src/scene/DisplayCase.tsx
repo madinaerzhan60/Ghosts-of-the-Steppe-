@@ -5,6 +5,7 @@ import { CaseAnimal } from './CaseAnimal'
 import { CaseFloorGlow } from './CaseFloorGlow'
 import { CaseGlass } from './CaseGlass'
 import { CaseLamp } from './CaseLamp'
+import { CaseWarmth } from './CaseWarmth'
 import { caseHover } from './caseHover'
 import { Dust } from './Dust'
 import { STOP_DISTANCE, STOP_SHIFT, type CaseDef } from './layout'
@@ -13,7 +14,6 @@ import { MODELS } from './models'
 
 type Props = {
   def: CaseDef
-  onSelect: (id: string) => void
 }
 
 const PEDESTAL_H = 1.0
@@ -64,7 +64,7 @@ function statueYaw(def: CaseDef): number {
   return -angle
 }
 
-export function DisplayCase({ def, onSelect }: Props) {
+export function DisplayCase({ def }: Props) {
   const [glass, setGlass] = useState<{ w: number; h: number }>({ w: GLASS.w, h: GLASS.maxH })
 
   const yaw = statueYaw(def)
@@ -82,20 +82,14 @@ export function DisplayCase({ def, onSelect }: Props) {
 
   return (
     <group position={[def.x, 0, def.z]}>
-      {/* Clickable area: pedestal + glass + statue */}
+      {/* Pedestal + glass + statue. Hovering it makes Üki look at it; the lantern is lit with the button. */}
       <group
-        onClick={(e) => {
-          e.stopPropagation()
-          onSelect(def.id)
-        }}
         onPointerOver={(e) => {
           e.stopPropagation()
           caseHover.id = def.id
-          document.body.style.cursor = 'pointer'
         }}
         onPointerOut={() => {
           if (caseHover.id === def.id) caseHover.id = null
-          document.body.style.cursor = ''
         }}
       >
         {/* Pedestal */}
@@ -123,13 +117,8 @@ export function DisplayCase({ def, onSelect }: Props) {
           </ModelErrorBoundary>
         </group>
 
-        <CaseGlass
-          caseId={def.id}
-          animal={def.animal}
-          position={[0, PEDESTAL_H + glass.h / 2, 0]}
-          width={glass.w}
-          height={glass.h}
-        />
+        <CaseGlass caseId={def.id} position={[0, PEDESTAL_H + glass.h / 2, 0]} width={glass.w} height={glass.h} />
+        <CaseWarmth caseId={def.id} position={[0, PEDESTAL_H + glass.h / 2, 0]} width={glass.w} height={glass.h} />
       </group>
 
       <CaseFloorGlow def={def} />

@@ -1,13 +1,12 @@
 import { Color } from 'three'
-import { AwakeDirector } from '../awaken/AwakeDirector'
-import { wakeCase } from '../awaken/wake'
+import { LanternDirector } from '../lantern/LanternDirector'
 import { AtmosphereByPlace } from '../opening/AtmosphereByPlace'
 import { OpeningWorld } from '../opening/OpeningWorld'
 import { palette } from '../theme/palette'
 import { CameraRig } from './CameraRig'
 import { Corridor } from './Corridor'
 import { DisplayCase } from './DisplayCase'
-import { DoorwayLight } from './DoorwayLight'
+import { FinaleWindow } from './FinaleWindow'
 import { Moonlight } from './Moonlight'
 import { CASES } from './layout'
 import './models' // starts preloading the GLB files
@@ -27,12 +26,12 @@ export function MuseumScene() {
 
       <group>
         <CameraRig />
-        <AwakeDirector />
+        <LanternDirector />
         <OpeningWorld />
         <Corridor />
-        <DoorwayLight />
+        <FinaleWindow />
         {CASES.map((def) => (
-          <DisplayCase key={def.id} def={def} onSelect={wakeCase} />
+          <DisplayCase key={def.id} def={def} />
         ))}
       </group>
     </>

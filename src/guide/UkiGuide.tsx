@@ -1,5 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent, type MouseEvent } from 'react'
-import { awake } from '../awaken/awakeStore'
+import { litCount } from '../lantern/lanternStore'
 import { getStage, openingLive, stageAtLeast, useStage } from '../opening/openingStore'
 import { CASES } from '../scene/layout'
 import { caseHover } from '../scene/caseHover'
@@ -90,9 +90,8 @@ function UkiStage(props: Props) {
     let size = { w: -1, h: -1 }
     let arrivedKey: string | null = null
     let arrivedSpot: GuideSpot | null = null
-    /** How many animals are awake: when it grows, an animal has just woken and Üki is happy. */
-    const awakeCount = () => Object.values(awake.phases).filter((p) => p === 'ghost').length
-    let ghosts = awakeCount()
+    /** How many lanterns are lit: when it grows, one has just been lit and Üki is happy. */
+    let lit = litCount()
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame)
@@ -102,9 +101,9 @@ function UkiStage(props: Props) {
       const dt = last ? (now - last) / 1000 : 1 / 60
       last = now
 
-      const nowAwake = awakeCount()
-      if (nowAwake > ghosts) smile(a)
-      ghosts = nowAwake
+      const nowLit = litCount()
+      if (nowLit > lit) smile(a)
+      lit = nowLit
 
       const vp = { w: window.innerWidth, h: window.innerHeight }
       const unit = baseScale(vp)
@@ -113,28 +112,27 @@ function UkiStage(props: Props) {
         sizeRig(rig, unit)
       }
 
-      // What the visitor looks at: the case under the pointer, the awake case, or the nearest one.
+      // What the visitor looks at: the case under the pointer, or the nearest one.
       const stage = getStage()
       const inHall = stage === 'hall'
-      const wakeSide = caseSide(awake.active)
       const hoverSide = caseSide(caseHover.id)
       const nearSide = nearestCase.distance < LOOK_RANGE ? caseSide(nearestCase.id) : 0
-      const side: Side = inHall ? (wakeSide || hoverSide || nearSide) : 0
+      const side: Side = inHall ? (hoverSide || nearSide) : 0
 
       const target = planTarget({ stage, doorOpen: openingLive.doorOpen, vp, subtitleTop: screenLayout.subtitleTop, side })
       const isReduced = reduced.current
       if (target) goTo(a, target, isReduced)
 
-      // Pupils follow the mouse; on touch (or when a case wakes) they follow the active case.
+      // Pupils follow the mouse; on touch they follow the case in front of the visitor.
       const ptr = pointer.current
       let look: Vec | null = null
-      if (side !== 0 && (wakeSide !== 0 || !ptr || ptr.touch)) look = { x: vp.w * (side < 0 ? 0.2 : 0.8), y: vp.h * 0.5 }
+      if (side !== 0 && (!ptr || ptr.touch)) look = { x: vp.w * (side < 0 ? 0.2 : 0.8), y: vp.h * 0.5 }
       else if (ptr) look = { x: ptr.x, y: ptr.y }
 
       const pose = stepAnimator(a, dt, {
         unit,
         look,
-        attention: wakeSide !== 0 ? wakeSide : hoverSide !== 0 ? hoverSide : 0,
+        attention: hoverSide,
         speaking: live.current.speaking,
         reduced: isReduced,
       })

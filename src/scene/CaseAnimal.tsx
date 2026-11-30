@@ -2,8 +2,8 @@ import { useGLTF } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { MathUtils, type Material, type Mesh } from 'three'
-import { caseProgress } from '../awaken/caseProgress'
-import { useCasePhase } from '../awaken/useAwake'
+import { lanternLevel } from '../lantern/lanternStore'
+import { useIsLit } from '../lantern/useLantern'
 import { animalColor } from '../content/animalColor'
 import { HALL_GHOST_POINTS } from '../config/quality'
 import { seededRandom } from '../utils/random'
@@ -33,13 +33,13 @@ type Props = {
 
 /**
  * The animal in its case, in whichever of the three states it is in:
- * a grey-blue stone statue (forgotten), a statue breaking into particles (waking),
- * or a glowing particle ghost in its own color (remembered).
+ * a grey-blue stone statue (forgotten), or, once its lantern is lit, a glowing particle
+ * ghost in its own color (remembered) that fades in as the statue fades out.
  */
 export function CaseAnimal({ model, caseId, animal, fill, viewAxis, maxHeight, maxFootprint, yaw, onFit }: Props) {
   const cfg = MODELS[model]
   const gltf = useGLTF(cfg.url)
-  const woken = useCasePhase(caseId) !== 'stone'
+  const woken = useIsLit(caseId)
 
   const fitted = useMemo(
     () => fitStatue(gltf.scene, { fill, viewAxis, maxHeight, maxFootprint, yaw, headToMinusX: cfg.headToMinusX }),
@@ -50,7 +50,7 @@ export function CaseAnimal({ model, caseId, animal, fill, viewAxis, maxHeight, m
     onFit?.({ ...fitted.footprint, height: fitted.height })
   }, [fitted, onFit])
 
-  // The statue's own material, copied once the case wakes so it can fade out
+  // The statue's own material, copied once the lantern is lit so it can fade out
   // (the stone material is shared by every statue, so it must not be touched).
   const fadeMaterial = useMemo(() => {
     if (!woken) return null
@@ -63,7 +63,7 @@ export function CaseAnimal({ model, caseId, animal, fill, viewAxis, maxHeight, m
     return m
   }, [woken, fitted])
 
-  // The particles come from the model's surface; only built when the case wakes.
+  // The particles come from the model's surface; only built when the lantern is lit.
   const samples = useMemo(
     () => (woken ? sampleSurface(fitted.object, HALL_GHOST_POINTS, seededRandom(caseId.length * 31 + 5)) : null),
     [woken, fitted, caseId],
@@ -71,8 +71,8 @@ export function CaseAnimal({ model, caseId, animal, fill, viewAxis, maxHeight, m
 
   useFrame(() => {
     if (!fadeMaterial) return
-    // The solid statue crossfades into particles as it breaks.
-    const solid = 1 - MathUtils.smoothstep(caseProgress(caseId).shatter, 0, 0.3)
+    // The solid statue crossfades into the ghost as the case fills with light.
+    const solid = 1 - MathUtils.smoothstep(lanternLevel(caseId), 0.1, 0.9)
     fadeMaterial.opacity = solid
     fitted.object.visible = solid > 0.01
   })

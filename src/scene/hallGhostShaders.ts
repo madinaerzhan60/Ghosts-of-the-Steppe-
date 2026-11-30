@@ -1,8 +1,8 @@
 /**
- * Particle shaders for an animal waking in its case.
- * Every particle sits on the statue's surface. When the statue breaks (`uShatter`),
- * the particles drift outward in grey stone color; when they gather (`uGather`),
- * they return and turn into the animal's own glowing color, then breathe slowly.
+ * Particle shaders for an animal's ghost in its lit case.
+ * Every particle sits on the statue's surface. As the lantern is lit (`uGather`, 0..1) the
+ * particles fade in (`uFade`) and turn from stone color into the animal's own glowing color,
+ * then breathe slowly. `uShatter` can still push them outward (0 = they stay on the surface).
  * NaN-safe: no normalize or division by anything that can be zero.
  */
 export const hallGhostVertex = /* glsl */ `
@@ -11,6 +11,7 @@ export const hallGhostVertex = /* glsl */ `
   uniform float uTime;
   uniform float uShatter;
   uniform float uGather;
+  uniform float uFade;
   uniform float uSpread;
   uniform float uScale;
   uniform float uBreathe;
@@ -38,7 +39,7 @@ export const hallGhostVertex = /* glsl */ `
 
     float g = smoothstep(0.0, 1.0, uGather);
     vColor = mix(uStone, uGlow * (1.0 + 0.45 * ghostK * (0.4 + 0.6 * breath * uBreathe)), g);
-    vAlpha = clamp(mix(0.95, 0.7, g) * (1.0 - 0.35 * own), 0.0, 1.0);
+    vAlpha = clamp(mix(0.95, 0.7, g) * (1.0 - 0.35 * own), 0.0, 1.0) * clamp(uFade, 0.0, 1.0);
   }
 `
 

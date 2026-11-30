@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
-import { AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, Sphere, Vector3, type ShaderMaterial } from 'three'
-import { caseProgress } from '../awaken/caseProgress'
+import { AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, MathUtils, Sphere, Vector3, type ShaderMaterial } from 'three'
+import { lanternLevel } from '../lantern/lanternStore'
 import { REDUCED_MOTION } from '../config/quality'
 import { palette } from '../theme/palette'
 import { seededRandom } from '../utils/random'
@@ -15,7 +15,7 @@ type Props = {
   color: string
 }
 
-/** How far the broken statue's particles drift outward, metres. */
+/** How far the particles may drift outward (the shader's `uShatter` is 0, so they stay put), metres. */
 const SPREAD = 0.55
 
 /** Builds the particle geometry: the surface points, plus a outward direction and a seed for each. */
@@ -49,9 +49,9 @@ function buildGeometry(samples: Float32Array, seed: number): BufferGeometry {
 }
 
 /**
- * The animal as particles: breaks out of the stone, drifts, then gathers back into a
- * glowing ghost in its own color that breathes slowly. Reads its progress from the
- * awakening store, so it works the same for every case.
+ * The animal as particles: when its lantern is lit the ghost fades in inside the case,
+ * from stone color to the animal's own glowing color, and breathes slowly. Reads the
+ * light level from the lantern store, so it works the same for every case.
  */
 export function AnimalGhost({ caseId, samples, color }: Props) {
   const material = useRef<ShaderMaterial>(null)
@@ -61,6 +61,7 @@ export function AnimalGhost({ caseId, samples, color }: Props) {
       uTime: { value: 0 },
       uShatter: { value: 0 },
       uGather: { value: 0 },
+      uFade: { value: 0 },
       uSpread: { value: SPREAD },
       uScale: { value: 500 },
       uBreathe: { value: REDUCED_MOTION ? 0 : 1 },
@@ -73,10 +74,11 @@ export function AnimalGhost({ caseId, samples, color }: Props) {
   useFrame(({ clock, size }) => {
     const u = material.current?.uniforms
     if (!u) return
-    const p = caseProgress(caseId)
+    const level = MathUtils.smoothstep(lanternLevel(caseId), 0, 1)
     u.uTime.value = clock.elapsedTime
-    u.uShatter.value = p.shatter
-    u.uGather.value = p.gather
+    u.uShatter.value = 0
+    u.uGather.value = level
+    u.uFade.value = level
     u.uScale.value = size.height * 0.62
   })
 

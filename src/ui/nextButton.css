@@ -1,8 +1,18 @@
-.next-button {
+.walk-buttons {
   position: fixed;
   right: max(2vw, 14px);
   bottom: max(4vh, 18px);
   z-index: 20;
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.walk-buttons > * {
+  pointer-events: auto;
+}
+
+.next-button {
   min-height: 44px; /* comfortable touch target */
   padding: 0 18px;
   border: 1px solid color-mix(in srgb, var(--color-fog) 35%, transparent);

@@ -1,21 +1,23 @@
 import { PerformanceMonitor } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AwakePanel } from './awaken/AwakePanel'
-import { leaveAwake } from './awaken/awakeStore'
-import { useAwakeSnapshot } from './awaken/useAwake'
-import { WakeButton } from './awaken/WakeButton'
 import { enableSound } from './audio/ambience'
 import { LIGHT_MODE } from './config/quality'
-import { POKE_LINES, type ScriptLine } from './content/script'
+import { caseIntroLine, FINALE, POKE_LINES, type ScriptLine } from './content/script'
 import { DevPerf } from './dev/DevPerf'
 import { SPOT, type GuideSpot } from './guide/guideSpots'
 import { UkiGuide } from './guide/UkiGuide'
 import { pickLine } from './guide/pokeLines'
 import { useGuideVoice } from './guide/useGuideVoice'
 import { useWelcomeDialogue } from './guide/useWelcomeDialogue'
+import { FinaleButton } from './finale/FinaleButton'
+import { FinaleRoom } from './finale/FinaleRoom'
+import { CaseActions } from './lantern/CaseActions'
+import { finaleUnlocked } from './lantern/lanternStore'
+import { ProgressHud } from './lantern/ProgressHud'
+import { useFinaleUnlocked } from './lantern/useLantern'
 import { advanceStage, getStage } from './opening/openingStore'
-import { WALK_STOPS } from './scene/cameraPath'
+import { OPENING_PAGES, WALK_STOPS } from './scene/cameraPath'
 import { Effects } from './scene/Effects'
 import { CASES } from './scene/layout'
 import { MuseumScene } from './scene/MuseumScene'
@@ -27,7 +29,7 @@ import { SoundButton } from './ui/SoundButton'
 import { Subtitles } from './ui/Subtitles'
 import { DecisionRoom } from './room/DecisionRoom'
 import { AnimalStory } from './room/story/AnimalStory'
-import { attachWalkInput, setWalkLocked, setWalkStops } from './walk/walkInput'
+import { attachWalkInput, setWalkLocked, setWalkStops, walkTo } from './walk/walkInput'
 
 /** Device pixel ratio is capped here (Retina screens would otherwise render 4x the pixels). */
 const MAX_DPR = 1.5
@@ -42,17 +44,32 @@ export default function App() {
   const welcome = useWelcomeDialogue()
   const { speak } = voice
   const greeted = useRef(new Set<GuideSpot>())
-  const awakening = useAwakeSnapshot()
-  /** The snow leopard's decision room, opened from her awakened case. */
+  /** The snow leopard's decision room, opened from her lit case. */
   const [roomOpen, setRoomOpen] = useState(false)
-  /** The tiger's, saiga's or seal's short story (an animal id), opened from its awakened case. */
+  /** The tiger's, saiga's or seal's short story (an animal id), opened from its lit case. */
   const [storyOpen, setStoryOpen] = useState<string | null>(null)
-  const overlayOpen = roomOpen || storyOpen !== null
+  /** The finale: the window's story scene and the last card. */
+  const [finaleOpen, setFinaleOpen] = useState(false)
+  const overlayOpen = roomOpen || storyOpen !== null || finaleOpen
+  const unlocked = useFinaleUnlocked()
 
-  // While a case wakes (or the room is open) the visitor cannot walk.
+  // While a story is open the visitor cannot walk.
   useEffect(() => {
-    setWalkLocked(awakening.active !== null || overlayOpen)
-  }, [awakening.active, overlayOpen])
+    setWalkLocked(overlayOpen)
+  }, [overlayOpen])
+
+  // The last lantern is lit: Üki calls the visitor to the window (after a moment, so the light is seen first).
+  const overlayRef = useRef(overlayOpen)
+  useEffect(() => {
+    overlayRef.current = overlayOpen
+  }, [overlayOpen])
+  useEffect(() => {
+    if (!unlocked) return
+    const id = window.setTimeout(() => {
+      if (!overlayRef.current) speak({ text: FINALE.unlock })
+    }, 2200)
+    return () => window.clearTimeout(id)
+  }, [unlocked, speak])
 
   // Wheel / trackpad, touch, arrow keys -> walking (and "next line" during the welcome).
   useEffect(() => attachWalkInput(), [])
@@ -68,7 +85,7 @@ export default function App() {
     }
   }, [])
 
-  // Üki's arrivals drive the welcome; in the hall it speaks once per case.
+  // Üki's arrivals drive the welcome; in the hall he introduces each case once, then the window.
   const handleArrive = useCallback(
     (spot: GuideSpot) => {
       if (greeted.current.has(spot)) return
@@ -76,7 +93,11 @@ export default function App() {
       if (spot === SPOT.welcome) advanceStage('speak') // gathered in front of the visitor
       else if (spot === SPOT.door) advanceStage('open')
       else if (spot === SPOT.inside) return
-      else speak(spot >= CASES.length ? 'end' : 'case')
+      else if (spot >= CASES.length) speak(finaleUnlocked() ? { text: FINALE.unlock } : 'end')
+      else {
+        const intro = caseIntroLine(CASES[spot]!.animal)
+        if (intro) speak(intro)
+      }
     },
     [speak],
   )
@@ -84,10 +105,10 @@ export default function App() {
   // Clicking Üki in the hall: a short random line (never the same one twice in a row).
   const lastPoke = useRef<ScriptLine | null>(null)
   const handlePoke = useCallback(() => {
-    if (getStage() !== 'hall' || welcome.active || awakening.active) return
+    if (getStage() !== 'hall' || welcome.active || overlayOpen) return
     lastPoke.current = pickLine(POKE_LINES, lastPoke.current)
     speak(lastPoke.current)
-  }, [speak, welcome.active, awakening.active])
+  }, [speak, welcome.active, overlayOpen])
 
   return (
     <>
@@ -111,10 +132,10 @@ export default function App() {
       {/* The hall's own interface is hidden (and unreachable) while the decision room is open. */}
       <div style={{ visibility: overlayOpen ? 'hidden' : 'visible' }}>
         <Subtitles
-          text={awakening.active ? (awakening.line?.text ?? null) : (welcome.text ?? voice.subtitle)}
-          color={awakening.line?.color}
+          text={welcome.text ?? voice.subtitle}
           revealAll={welcome.revealAll}
           awaitInput={welcome.active}
+          storybook={welcome.active}
         />
         <UkiGuide speaking={welcome.active || voice.speaking} paused={overlayOpen} onArrive={handleArrive} onPoke={handlePoke} />
         <OpeningAnnouncer />
@@ -122,24 +143,17 @@ export default function App() {
         <NextButton />
         <EnterButton />
         <SoundButton />
-        <WakeButton />
-        {awakening.active && awakening.panel && !overlayOpen && (
-          <AwakePanel
-            key={awakening.active}
-            caseId={awakening.active}
-            onBack={leaveAwake}
-            onEnterRoom={() => setRoomOpen(true)}
-            onEnterStory={setStoryOpen}
-          />
-        )}
+        <ProgressHud />
+        <CaseActions onHear={(animalId) => (animalId === 'snow-leopard' ? setRoomOpen(true) : setStoryOpen(animalId))} />
+        <FinaleButton onOpen={() => setFinaleOpen(true)} />
       </div>
       {roomOpen && <DecisionRoom onExit={() => setRoomOpen(false)} />}
-      {storyOpen && (
-        <AnimalStory
-          animalId={storyOpen}
+      {storyOpen && <AnimalStory animalId={storyOpen} onExit={() => setStoryOpen(null)} />}
+      {finaleOpen && (
+        <FinaleRoom
           onExit={() => {
-            setStoryOpen(null)
-            leaveAwake() // "Back to the hall": the camera returns and walking works again
+            setFinaleOpen(false)
+            walkTo(OPENING_PAGES) // "Walk the hall again": back to the start of the hall, the lanterns stay lit
           }}
         />
       )}

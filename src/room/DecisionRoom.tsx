@@ -7,7 +7,8 @@ import { titleEndSeconds, titleTotalSeconds } from './chapterTimeline'
 import { DecisionCards } from './DecisionCards'
 import { epilogue, type Choice } from './decisions'
 import { Ending } from './Ending'
-import { LeopardLine, LINE_STEP_SECONDS } from './LeopardLine'
+import { beatSeconds } from './captionTiming'
+import { LeopardLine } from './LeopardLine'
 import { flowReducer, INITIAL_FLOW } from './roomFlow'
 import { seasonTitle } from './seasonTitle'
 import { StoryScene } from './story/StoryScene'
@@ -24,7 +25,7 @@ const SILENCE_MS = 3000
 /** How long Üki's line stays before the summary fades in. */
 const BRIDGE_MS = 7000
 
-const lineBeatMs = (count: number) => (count - 1) * LINE_STEP_SECONDS * 1000
+const lineBeatMs = (lines: readonly string[]) => beatSeconds(lines) * 1000
 
 /** The snow leopard's story: a prologue, four seasons of decisions, an epilogue, and what people really did. */
 export function DecisionRoom({ onExit }: { /** Opened from the hall: lets the visitor go back to it. */ onExit?: () => void }) {
@@ -89,11 +90,11 @@ export function DecisionRoom({ onExit }: { /** Opened from the hall: lets the vi
   // Epilogue: lines, then 3 seconds of silence with only the final image, then Üki.
   useEffect(() => {
     if (flow.phase !== 'epilogue') return
-    const count = ROOM_TEXT.epilogue[mood].length
-    const hide = window.setTimeout(() => setSilent(true), lineBeatMs(count) + LAST_LINE_HOLD_MS)
+    const epilogueLines = ROOM_TEXT.epilogue[mood]
+    const hide = window.setTimeout(() => setSilent(true), lineBeatMs(epilogueLines) + LAST_LINE_HOLD_MS)
     const next = window.setTimeout(
       () => dispatch({ type: 'advance' }),
-      lineBeatMs(count) + LAST_LINE_HOLD_MS + LINES_FADE_MS + SILENCE_MS,
+      lineBeatMs(epilogueLines) + LAST_LINE_HOLD_MS + LINES_FADE_MS + SILENCE_MS,
     )
     return () => {
       window.clearTimeout(hide)
@@ -110,7 +111,6 @@ export function DecisionRoom({ onExit }: { /** Opened from the hall: lets the vi
 
   const choose = useCallback((choice: Choice) => dispatch({ type: 'choose', choice }), [])
   const waiting = flow.phase === 'prologue' || flow.phase === 'reacting'
-  const beatLength = lines?.length ?? 1
 
   return (
     <StoryScene story={story}>
@@ -138,7 +138,7 @@ export function DecisionRoom({ onExit }: { /** Opened from the hall: lets the vi
             type="button"
             className="room-button room-continue"
             // Appears once the last line has started; focus follows so keyboard visitors keep their place.
-            style={{ animationDelay: `${(beatLength - 1) * LINE_STEP_SECONDS + 1.6}s` }}
+            style={{ animationDelay: `${beatSeconds(lines ?? []) + 0.4}s` }}
             onAnimationStart={(e) => e.currentTarget.focus({ preventScroll: true })}
             onClick={() => dispatch({ type: 'continue' })}
           >

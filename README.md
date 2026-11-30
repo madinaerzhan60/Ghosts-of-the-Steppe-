@@ -8,10 +8,10 @@ You arrive at a museum on the steppe at blue hour. Üki, a small ice-blue owl, g
 
 ## How to play
 
-1. Scroll, swipe, use the arrow keys or the Next button to walk from the steppe to the museum doors and into the hall.
-2. Follow Üki. Subtitles are always on, so the game works with sound off.
-3. Stand in front of a case and press the "Awaken" button to wake the animal.
-4. Open the animal's story from its panel. The snow leopard has a decision room with four seasons and four choices. The tiger, saiga and seal have short illustrated stories that end with sourced facts.
+1. Scroll, swipe, use the arrow keys or the Next / Back buttons. Each gesture moves to the next stop, one case at a time.
+2. At each case Üki says what it is and asks "Shall we listen?". Press "Light the lantern": the case fills with warm light and the animal's ghost appears.
+3. Press "Hear his story" or "Hear her story" to open the animal's story. The case stays lit.
+4. The top bar shows "N of 4 remembered". When all four lanterns are lit, the arched window at the end of the hall opens into a final scene, a card with ways to help, and a PNG card you can save.
 
 Add `?light=1` to the URL to force light mode (fewer particles, no glass transmission).
 

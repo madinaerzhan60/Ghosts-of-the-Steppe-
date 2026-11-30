@@ -18,6 +18,7 @@ export const palette = {
   stone: '#6f82b3', // statues (forgotten), blue slate
   lamp: '#ffe6c2', // warm-white ceiling spots
   cream: '#f6ead2', // chapter titles over the illustrated scenes (asked for explicitly)
+  storyShade: 'rgba(10, 8, 30, 0.85)', // dark gradient under captions in the story scenes (asked for explicitly)
   // Outdoor object colors (requested explicitly for the museum, lanterns and grass).
   museumStone: '#5a6a9a', // museum facade, columns and steps: pale blue-grey stone
   doorGlow: '#ffb866', // warm light spilling from the door gap and window

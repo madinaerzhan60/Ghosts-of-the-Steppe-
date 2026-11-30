@@ -1,7 +1,12 @@
 import storiesData from "./stories.en.json" with { type: "json" };
 
 /** One illustrated scene of an animal's story: its image id and the caption lines (shown one by one). */
-export type StoryScene = { id: string; lines: string[] };
+export type StoryScene = {
+  id: string;
+  lines: string[];
+  /** A page that backs what the caption says (shown on the final card), when the caption states a place or a fact. */
+  source?: string;
+};
 
 export type AnimalStory = {
   /** "his" or "her": the button reads "Hear his story" / "Hear her story". */

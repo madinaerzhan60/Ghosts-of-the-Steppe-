@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { loadAnimals } from '../../content/loadAnimals'
-import { STORY_UI } from '../../content/loadStories'
+import { getStory, STORY_UI } from '../../content/loadStories'
 import { hostOf } from './animalStories'
 
 type Props = {
@@ -28,6 +28,7 @@ export function StoryFactsCard({ animalId, onBack }: Props) {
   }, [onBack])
 
   if (!animal) return null
+  const sceneSources = [...new Set((getStory(animalId)?.scenes ?? []).flatMap((s) => (s.source ? [s.source] : [])))]
   return (
     <section className="story-facts" role="dialog" aria-modal="true" aria-labelledby="story-facts-title">
       <h2 id="story-facts-title" className="story-facts__title">
@@ -49,6 +50,17 @@ export function StoryFactsCard({ animalId, onBack }: Props) {
           </li>
         ))}
       </ul>
+
+      {sceneSources.length > 0 && (
+        <p className="story-facts__scene-sources">
+          <span>{STORY_UI.sceneSource}</span>
+          {sceneSources.map((url) => (
+            <a key={url} href={url} target="_blank" rel="noopener noreferrer">
+              {hostOf(url)}
+            </a>
+          ))}
+        </p>
+      )}
 
       {animal.fund && (
         <p className="story-facts__fund">

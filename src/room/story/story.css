@@ -62,16 +62,38 @@
   opacity: 0.32;
 }
 
-/* The caption sits on a soft dark gradient, so it reads on any picture. */
+/* The caption sits on a dark gradient over the bottom 35%: transparent at the top, deep indigo at the bottom. */
 .story__shade {
   top: auto;
-  height: 30%; /* only the bottom 30%: the illustration stays visible above it */
-  background: linear-gradient(
-    to top,
-    color-mix(in srgb, var(--color-background) 86%, transparent) 0%,
-    color-mix(in srgb, var(--color-background) 52%, transparent) 55%,
-    transparent 100%
-  );
+  height: 35%;
+  background: linear-gradient(to bottom, transparent 0%, var(--color-storyShade) 100%);
+}
+
+/* Videos are plain <video> elements above the picture: object-fit: cover and nothing else.
+   The video has no transform, transition, animation, filter or will-change. Only the wrapper's opacity fades. */
+.story__videos {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: filter 1.2s ease, inset 1.2s ease;
+}
+
+.story-video {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.story-video.is-on {
+  opacity: 1;
+}
+
+.story-video video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* ---------- chapter title: cream letters, soft shadow, upper third, nothing behind them ---------- */
@@ -101,23 +123,29 @@
 }
 
 .story .room-line__beat {
-  max-width: 44rem;
+  max-width: 34ch;
+  font-family: 'Forum', Georgia, serif;
+  font-size: clamp(20px, 2.2vw, 30px);
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--color-cream);
   text-shadow:
-    0 1px 3px var(--color-background),
-    0 0 14px var(--color-background);
+    0 2px 5px var(--color-storyShade),
+    0 0 18px var(--color-storyShade),
+    0 0 42px var(--color-storyShade);
 }
 
 .story .room-line__row {
-  color: var(--color-lamp);
-  font-size: clamp(21px, 2.7vw, 30px);
-}
-
-.story .room-line--guide .room-line__row {
-  color: var(--color-uki);
+  margin: 0 0 0.2em;
+  color: var(--color-cream);
+  font-size: inherit;
+  line-height: inherit;
 }
 
 .story .room-line__who {
-  color: var(--color-ghost);
+  color: var(--color-cream);
+  opacity: 0.7;
 }
 
 /* ---------- decision cards: paper, warm; 15% smaller and lower on the screen ---------- */
@@ -205,6 +233,11 @@
   filter: blur(16px) brightness(0.6);
   transform: scale(1.04); /* hides the soft edge of the blur */
   transition: filter 1.2s ease;
+}
+
+.story.is-blurred .story__videos {
+  inset: -24px; /* hides the soft edge of the blur, without any transform */
+  filter: blur(16px) brightness(0.6);
 }
 
 .story__canvas {
@@ -312,6 +345,16 @@
   text-underline-offset: 3px;
 }
 
+.story-facts__scene-sources {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  font-family: 'Golos Text', system-ui, sans-serif;
+  font-size: 13px;
+}
+
 .story-facts__fund {
   margin: 0;
   font-family: 'Golos Text', system-ui, sans-serif;
@@ -332,5 +375,207 @@
   }
   .story-facts {
     animation-duration: 0.01s;
+  }
+}
+
+/* ---------- the small map, the sound switch, and the "Did you know?" card ---------- */
+
+.story-map {
+  position: absolute;
+  top: max(2.2vh, 14px);
+  left: max(2vw, 16px);
+  width: clamp(104px, 14vw, 180px);
+  margin: 0;
+  pointer-events: none;
+  animation: story-fade-in 2.4s ease 0.8s both;
+}
+
+.story-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.story-map__land {
+  fill: color-mix(in srgb, var(--color-ridgeNear) 70%, transparent);
+  stroke: var(--color-cream);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+/* A second, lighter pass of the pencil, a little off the first. */
+.story-map__pencil {
+  fill: none;
+  stroke: var(--color-cream);
+  stroke-width: 0.8;
+  stroke-dasharray: 7 3 2 3;
+  opacity: 0.5;
+}
+
+.story-map__halo {
+  fill: var(--glow);
+  opacity: 0.3;
+  animation: story-map-glow 4.8s ease-in-out infinite;
+}
+
+.story-map__dot {
+  fill: var(--glow);
+  filter: drop-shadow(0 0 4px var(--glow));
+}
+
+.story-map figcaption {
+  margin-top: 4px;
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--color-cream);
+  text-shadow: 0 1px 4px var(--color-storyShade), 0 0 12px var(--color-storyShade);
+}
+
+@keyframes story-map-glow {
+  0%,
+  100% {
+    opacity: 0.18;
+  }
+  50% {
+    opacity: 0.42;
+  }
+}
+
+@keyframes story-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.story-sound {
+  position: absolute;
+  z-index: 80;
+  top: max(2.2vh, 14px);
+  right: max(2vw, 16px);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--color-cream);
+  background: color-mix(in srgb, var(--color-background) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-cream) 35%, transparent);
+  border-radius: 999px;
+  cursor: pointer;
+  opacity: 0.85;
+  transition: opacity 0.4s ease, border-color 0.4s ease;
+}
+
+.story-sound:hover,
+.story-sound:focus-visible {
+  opacity: 1;
+}
+
+.story-sound:focus-visible {
+  outline: 2px solid var(--color-uki);
+  outline-offset: 3px;
+}
+
+.story-sound.is-on {
+  border-color: var(--color-ghost);
+}
+
+.story-know {
+  position: absolute;
+  right: max(2vw, 16px);
+  top: 24%;
+  width: min(21rem, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 14px 16px 12px;
+  color: var(--color-cream);
+  background: color-mix(in srgb, var(--color-background) 84%, transparent);
+  border: 1px solid color-mix(in srgb, var(--animal, var(--color-ghost)) 65%, transparent);
+  border-radius: 8px;
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--color-background) 70%, transparent);
+  animation: story-know-in 1.4s ease both; /* the delay is set on the element */
+}
+
+.story-know p {
+  margin: 0;
+}
+
+.story-know__title {
+  margin-bottom: 6px;
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--animal, var(--color-ghost));
+}
+
+.story-know__text {
+  font-family: 'Golos Text', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.story-know__year {
+  font-family: 'PT Mono', ui-monospace, monospace;
+  color: var(--animal, var(--color-ghost));
+}
+
+.story-know__source {
+  display: inline-block;
+  margin-top: 8px;
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 12px;
+  color: var(--color-uki);
+  text-underline-offset: 3px;
+}
+
+@keyframes story-know-in {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes story-know-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .story-know {
+    top: 14%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-map {
+    animation-duration: 0.01s;
+    animation-delay: 0s;
+  }
+  .story-map__halo {
+    animation: none;
+  }
+  .story-know {
+    animation-name: story-know-fade;
+    animation-duration: 0.4s;
+  }
+  .story-video,
+  .story__videos,
+  .story-sound {
+    transition-duration: 0.01s;
   }
 }

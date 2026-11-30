@@ -128,6 +128,32 @@ test("the final card has sourced facts for each story animal, and source links a
   assert.equal(hostOf("not a url"), "not a url");
 });
 
+test("the saiga fact matches its source (Earthshot Prize 2024), without the early-2000s claim", () => {
+  const saiga = animals.find((a) => a.id === "saiga")!;
+  assert.equal(saiga.facts.length, 1);
+  assert.equal(saiga.facts[0]!.text.en, "In 2024 the people who saved the saiga won the Earthshot Prize.");
+  assert.equal(saiga.facts[0]!.year, 2024);
+  assert.ok(!saiga.facts[0]!.text.en.includes("2000s"));
+  assert.ok(new URL(saiga.facts[0]!.source).protocol === "https:");
+});
+
+test("the tiger's Ili river and Balkhash caption has the WWF Ili-Balkhash page (the fund url) as its source", () => {
+  const tiger = animals.find((a) => a.id === "turan-tiger")!;
+  const scene = getStory("turan-tiger")!.scenes[0]!;
+  assert.equal(scene.id, "11-tiger-home");
+  assert.ok(scene.lines[0]!.includes("Ili river") && scene.lines[0]!.includes("Balkhash"));
+  assert.ok(tiger.fund?.url.includes("ili_balkhash"));
+  assert.equal(scene.source, tiger.fund!.url);
+});
+
+test("every scene source is an https URL", () => {
+  for (const id of STORY_ANIMALS) {
+    for (const scene of getStory(id)!.scenes) {
+      if (scene.source !== undefined) assert.ok(new URL(scene.source).protocol === "https:", `${scene.id}: ${scene.source}`);
+    }
+  }
+});
+
 test("credits mention the story illustrations", () => {
   const credits = readFileSync(new URL("../CREDITS.md", import.meta.url), "utf8");
   assert.ok(credits.includes("Story illustrations generated with ChatGPT (OpenAI); animated with Google Flow (Veo)."));

@@ -49,8 +49,25 @@ export function animalOfScene(sceneId: string): string | null {
   return OWNERS.get(sceneId) ?? null
 }
 
-/** The files of any story scene: a leopard scene or an animal's. */
+/** The finale scene, shown through the window at the end of the hall. */
+export const FINALE_SCENE_ID = 'finale'
+export const FINALE_SCENE_FILES: SceneFiles = {
+  image: '/story/finale/finale.webp',
+  video: '/story/finale/finale.mp4',
+  depth: null,
+}
+export const FINALE_STORY: Story = {
+  id: FINALE_SCENE_ID,
+  season: null,
+  bad: false,
+  next: [],
+  particles: 'dust',
+  maxParticles: 40,
+}
+
+/** The files of any story scene: a leopard scene, an animal's, or the finale. */
 export function anySceneFiles(sceneId: string): SceneFiles {
+  if (sceneId === FINALE_SCENE_ID) return FINALE_SCENE_FILES
   if (SCENE_IDS.includes(sceneId)) return sceneFiles(sceneId)
   const animal = animalOfScene(sceneId)
   return animal ? animalSceneFiles(animal, sceneId) : sceneFiles(sceneId)

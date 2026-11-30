@@ -4,7 +4,7 @@ import { CASES, CORRIDOR, EYE_HEIGHT, HALF_WIDTH, stopPosition } from './layout'
 
 // The walk is measured in "pages" (one viewport height of scrolling = one page).
 // [0, OPENING_PAGES]           the opening, by fixed fractions (see OPENING below)
-// [OPENING_PAGES, TOTAL_PAGES] the hall, from the entrance past every case
+// [OPENING_PAGES, TOTAL_PAGES] the hall, from the entrance past every case to the finale window
 
 /** Pages of scrolling for the opening (title -> doors -> inside). */
 export const OPENING_PAGES = 5
@@ -35,16 +35,25 @@ const HALL_START: Waypoint = {
   dwell: 1.5,
 }
 
+/** Cases in walking order (nearest the entrance first). */
+const casesInOrder = [...CASES].sort((a, b) => b.z - a.z)
+
+/** The finale window in the far wall: the last stop, centred, a few metres in front of it. */
+const WINDOW_VIEW = { stopZ: -CORRIDOR.length + 4.5, lookY: 2.0 }
+
 const hallWaypoints: Waypoint[] = [
   HALL_START,
-  ...[...CASES]
-    .sort((a, b) => b.z - a.z)
-    .map((c) => ({
-      // Shift slightly toward the opposite wall to face the case more directly.
-      pos: new Vector3(stopPosition(c).x, EYE_HEIGHT, stopPosition(c).z),
-      target: new Vector3(c.x, CASE_EYE, c.z),
-      dwell: 4,
-    })),
+  ...casesInOrder.map((c) => ({
+    // Shift slightly toward the opposite wall to face the case more directly.
+    pos: new Vector3(stopPosition(c).x, EYE_HEIGHT, stopPosition(c).z),
+    target: new Vector3(c.x, CASE_EYE, c.z),
+    dwell: 4,
+  })),
+  {
+    pos: new Vector3(0, EYE_HEIGHT, WINDOW_VIEW.stopZ),
+    target: new Vector3(0, WINDOW_VIEW.lookY, -CORRIDOR.length),
+    dwell: 0, // the walk ends here
+  },
 ]
 
 type Segment = { a: number; b: number; from: Pose; to: Pose }
@@ -68,12 +77,22 @@ export function openingFraction(pages: number) {
   return MathUtils.clamp(pages / OPENING_PAGES, 0, 1)
 }
 
-/** Resting points (pages): title end, doors, inside, then every case. */
+const hallStopPages = hallArrive.slice(1).map((d) => OPENING_PAGES + (d / hallTotal) * HALL_PAGES)
+
+/** Walk position (pages) of each case's stop, by case id. */
+export const CASE_STOP_PAGES: Readonly<Record<string, number>> = Object.fromEntries(
+  casesInOrder.map((c, i) => [c.id, hallStopPages[i]!]),
+)
+/** Walk position (pages) of the finale window, the last stop. */
+export const WINDOW_STOP_PAGE = hallStopPages[hallStopPages.length - 1]!
+
+/** Resting points (pages): the start, title end, doors, inside, every case, then the window. */
 export const WALK_STOPS: readonly number[] = [
+  0,
   OPENING.titleEnd * OPENING_PAGES,
   OPENING.doors * OPENING_PAGES,
   OPENING_PAGES,
-  ...hallArrive.slice(1).map((d) => OPENING_PAGES + (d / hallTotal) * HALL_PAGES),
+  ...hallStopPages,
 ]
 
 function lerpPose(from: Pose, to: Pose, k: number, outPos: Vector3, outTarget: Vector3) {

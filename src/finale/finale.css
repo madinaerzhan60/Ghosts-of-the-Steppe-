@@ -1,0 +1,53 @@
+/* The finale's last card. It reuses the paper card of the animal stories (story.css). */
+
+.finale-card__label {
+  margin: 0;
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+.finale-card__actions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+
+.finale-card__actions li {
+  display: grid;
+  gap: 2px;
+  padding-left: 12px;
+  border-left: 4px solid var(--color-ghost);
+  font-family: 'Golos Text', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.finale-card__animal {
+  font-family: 'Forum', Georgia, serif;
+  font-size: 20px;
+}
+
+.finale-card__actions a {
+  color: var(--color-background);
+  text-underline-offset: 3px;
+}
+
+.finale-card__host {
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 12px;
+}
+
+.finale-card__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-self: flex-end;
+}
+
+.story-facts.finale-card .finale-card__buttons .room-button {
+  align-self: auto;
+}

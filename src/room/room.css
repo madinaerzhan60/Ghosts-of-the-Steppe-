@@ -59,8 +59,12 @@
   font-size: clamp(20px, 2.6vw, 28px);
   line-height: 1.35;
   color: var(--animal);
+}
+
+/* Each word fades in by itself, on its own delay (see captionTiming.ts). */
+.room-line__word {
   opacity: 0;
-  animation: room-line-in 1.6s ease forwards;
+  animation: room-line-in 0.7s ease forwards;
 }
 
 .room-line--guide .room-line__row {
@@ -448,7 +452,7 @@
   .room-decision,
   .room-ending,
   .room-continue,
-  .room-line__row {
+  .room-line__word {
     animation-duration: 0.01s;
   }
   .room-line__beat {
