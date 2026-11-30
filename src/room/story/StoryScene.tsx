@@ -5,6 +5,7 @@ import { ParallaxDriver } from './ParallaxDriver'
 import { keepOnly, loadScene } from './storyAssets'
 import { StoryLayer } from './StoryLayer'
 import { KIND_BY_SEASON, MAX_PARTICLES } from './particles'
+import { MAX_DPR } from './storyMotion'
 import { StoryParticles } from './StoryParticles'
 import type { Story } from './storyScenes'
 import { useParallaxInput } from './useParallaxInput'
@@ -48,7 +49,7 @@ export function StoryScene({ story, blurred = false, children }: { story: Story;
       <Canvas
         flat
         frameloop="always"
-        dpr={LIGHT_MODE ? 1 : [1, 1.5]}
+        dpr={LIGHT_MODE ? 1 : [1, MAX_DPR]}
         gl={{ antialias: false, powerPreference: 'high-performance' }}
         className="story__canvas"
       >

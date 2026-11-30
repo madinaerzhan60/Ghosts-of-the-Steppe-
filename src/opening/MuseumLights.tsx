@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber'
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   AdditiveBlending,
   MathUtils,
@@ -26,7 +26,8 @@ const SLOPE = Math.atan2(-GROUND_Y, STEPS_RUN)
  * Light at the museum doors (the owl scene), all soft:
  * - a cold rim light grazing the facade and doors from the side,
  * - warm amber from the window, with a soft halo, spilling onto the wall,
- * - a thin warm slit of light between the door leaves, and a warm wash on the
+ * - a thin warm slit of light between the door leaves that fades out (and is removed) as the
+ *   doors open, while warm light spills through the opening, and a warm wash on the
  *   porch and steps that grows as the doors open (emissive and additive planes,
  *   so it costs one small point light at most).
  */
@@ -37,6 +38,10 @@ export function MuseumLights() {
   const fill = useRef<DirectionalLight>(null)
   const fillTarget = useRef<Object3D>(null)
   const slit = useRef<MeshStandardMaterial>(null)
+  const sill = useRef<MeshStandardMaterial>(null)
+  const doorway = useRef<MeshBasicMaterial>(null)
+  /** The slit and the sill strip are only geometry while the doors are shut: gone once they open. */
+  const [slitGone, setSlitGone] = useState(false)
   const washMaterial = useMemo(
     () =>
       new MeshBasicMaterial({
@@ -61,7 +66,17 @@ export function MuseumLights() {
     const open = openingLive.doorOpen
     const breathe = 1 + 0.04 * Math.sin(clock.elapsedTime * 1.3) // slow, never a flash
     // Ajar: a thin slit. As the doors swing the slit hides and the wash widens.
-    if (slit.current) slit.current.emissiveIntensity = 1.5 * (1 - MathUtils.smoothstep(open, 0, 0.25))
+    // The slit fades out (opacity to 0) over the first quarter of the swing, then it is unmounted,
+    // so no dark plane is left standing in the opening.
+    const slitK = 1 - MathUtils.smoothstep(open, 0, 0.25)
+    if (slit.current) {
+      slit.current.emissiveIntensity = 1.5 * slitK
+      slit.current.opacity = slitK
+    }
+    if (sill.current) sill.current.opacity = slitK
+    if (open >= 0.25 && !slitGone) setSlitGone(true)
+    // Warm light spilling through the opening takes its place.
+    if (doorway.current) doorway.current.opacity = 0.34 * MathUtils.smoothstep(open, 0.05, 0.6) * breathe
     washMaterial.opacity = (0.5 + 0.35 * open) * breathe
     if (spill.current) spill.current.intensity = (0.5 + 1.4 * open) * breathe
     if (halo.current) halo.current.opacity = 0.55 * breathe
@@ -107,15 +122,32 @@ export function MuseumLights() {
         />
       </mesh>
 
-      {/* Warm slit between the door leaves, seen through the gap (hidden once they swing open) */}
-      <mesh position={[0, DOOR.height / 2, 0.05]}>
-        <planeGeometry args={[SLIT_W, DOOR.height - 0.3]} />
-        <meshStandardMaterial ref={slit} color={palette.background} emissive={palette.doorGlow} emissiveIntensity={2.2} />
-      </mesh>
-      {/* Thin warm strip under the doors */}
-      <mesh position={[0, 0.02, 0.05]}>
-        <planeGeometry args={[DOOR.width, 0.04]} />
-        <meshStandardMaterial color={palette.background} emissive={palette.doorGlow} emissiveIntensity={1.6} />
+      {/* Warm slit between the door leaves, seen through the gap. It fades out as the doors open and is then removed. */}
+      {!slitGone && (
+        <>
+          <mesh position={[0, DOOR.height / 2, 0.05]}>
+            <planeGeometry args={[SLIT_W, DOOR.height - 0.3]} />
+            <meshStandardMaterial ref={slit} color={palette.background} emissive={palette.doorGlow} emissiveIntensity={2.2} transparent />
+          </mesh>
+          {/* Thin warm strip under the doors */}
+          <mesh position={[0, 0.02, 0.05]}>
+            <planeGeometry args={[DOOR.width, 0.04]} />
+            <meshStandardMaterial ref={sill} color={palette.background} emissive={palette.doorGlow} emissiveIntensity={1.6} transparent />
+          </mesh>
+        </>
+      )}
+      {/* Warm light filling the opening once the doors swing open (additive: it can only brighten) */}
+      <mesh position={[0, DOOR.height / 2, 0.06]} renderOrder={2}>
+        <planeGeometry args={[DOOR.width, DOOR.height]} />
+        <meshBasicMaterial
+          ref={doorway}
+          map={getGlowTexture()}
+          color={palette.doorGlow}
+          transparent
+          opacity={0}
+          blending={AdditiveBlending}
+          depthWrite={false}
+        />
       </mesh>
 
       {/* Warm light spilling from the gap over the porch and down the steps */}

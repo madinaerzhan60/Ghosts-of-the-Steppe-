@@ -2,7 +2,7 @@
 // all move one target value, measured in "pages" (one viewport height of scrolling
 // = one page). The camera follows that target with damping (CameraRig).
 //
-// Discrete "intents" (start of a wheel gesture, a swipe, a key, a click, Next) are
+// Discrete "intents" (start of a wheel gesture, a swipe, a key, Next) are
 // broadcast separately, so the dialogue can use them to show the next line.
 
 import { useSyncExternalStore } from 'react'
@@ -45,6 +45,11 @@ function setTarget(value: number) {
 /** Current target, pages. */
 export function getWalkTarget() {
   return state.target
+}
+
+/** Walk to a point (pages), within the current limits. */
+export function walkTo(pages: number) {
+  setTarget(pages)
 }
 
 /** The walk is gated by the opening (e.g. stopped at the closed doors). */
@@ -149,22 +154,16 @@ export function attachWalkInput(): () => void {
     }
   }
 
-  const onPointer = (e: PointerEvent) => {
-    if (!isControl(e.target)) emitIntent() // click / tap anywhere: next line
-  }
-
   window.addEventListener('wheel', onWheel, { passive: true })
   window.addEventListener('touchstart', onTouchStart, { passive: true })
   window.addEventListener('touchmove', onTouchMove, { passive: true })
   window.addEventListener('touchend', onTouchEnd, { passive: true })
   window.addEventListener('keydown', onKey)
-  window.addEventListener('pointerdown', onPointer)
   return () => {
     window.removeEventListener('wheel', onWheel)
     window.removeEventListener('touchstart', onTouchStart)
     window.removeEventListener('touchmove', onTouchMove)
     window.removeEventListener('touchend', onTouchEnd)
     window.removeEventListener('keydown', onKey)
-    window.removeEventListener('pointerdown', onPointer)
   }
 }

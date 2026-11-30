@@ -24,7 +24,11 @@
     "ru": "Дальше"
   },
   "continue": {
-    "en": "click or scroll to continue",
-    "ru": "нажми или прокрути, чтобы продолжить"
+    "en": "scroll or press Next to continue",
+    "ru": "прокрути или нажми «Дальше», чтобы продолжить"
+  },
+  "enter": {
+    "en": "Enter",
+    "ru": "Войти"
   }
 }

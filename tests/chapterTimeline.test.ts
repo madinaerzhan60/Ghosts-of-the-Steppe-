@@ -11,12 +11,12 @@ const KEYS: (keyof TitleFrame)[] = ["gather", "dissolve", "fade"];
 const within = (f: TitleFrame) => KEYS.every((k) => f[k] >= 0 && f[k] <= 1 && Number.isFinite(f[k]));
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 
-test("the timings are the agreed ones: gather 1.2 s, hold 1.5 s, dissolve 1.0 s", () => {
-  assert.equal(GATHER_S, 1.2);
-  assert.equal(HOLD_S, 1.5);
-  assert.equal(DISSOLVE_S, 1.0);
-  assert.ok(near(titleTotalSeconds(false), 3.7));
-  assert.ok(near(titleTotalSeconds(true), 3.5));
+test("the timings are the agreed ones: fade in 0.8 s, hold 1.6 s, fade out 0.8 s", () => {
+  assert.equal(GATHER_S, 0.8);
+  assert.equal(HOLD_S, 1.6);
+  assert.equal(DISSOLVE_S, 0.8);
+  assert.ok(near(titleTotalSeconds(false), 3.2));
+  assert.ok(near(titleTotalSeconds(true), 3.2));
 });
 
 test("every value stays within 0..1 for any time, including bad numbers", () => {
@@ -31,8 +31,8 @@ test("every value stays within 0..1 for any time, including bad numbers", () => 
   }
 });
 
-test("the hold is exactly 1.5 s: fully gathered at 1.2 s, not dissolving until 2.7 s", () => {
-  assert.ok(near(DISSOLVE_AT - GATHER_S, 1.5));
+test("the hold is exactly 1.6 s: fully in at 0.8 s, not fading out until 2.4 s", () => {
+  assert.ok(near(DISSOLVE_AT - GATHER_S, 1.6));
   assert.equal(titleFrame(GATHER_S, false).gather, 1);
   assert.equal(titleFrame(GATHER_S, false).dissolve, 0);
   assert.equal(titleFrame(DISSOLVE_AT, false).dissolve, 0);
@@ -58,22 +58,22 @@ test("gather rises and dissolve rises, never going back", () => {
   assert.equal(d, 1);
 });
 
-test("reduced motion: the title only fades (no gather, no dissolve), holds 1.5 s fully visible", () => {
+test("reduced motion: the title only fades (no gather, no dissolve), holds 1.6 s fully visible", () => {
   for (let t = 0; t <= 4; t += 0.05) {
     const f = titleFrame(t, true);
     assert.equal(f.gather, 1);
     assert.equal(f.dissolve, 0);
   }
   assert.equal(titleFrame(0, true).fade, 0);
-  assert.equal(titleFrame(1.0, true).fade, 1);
+  assert.equal(titleFrame(0.8, true).fade, 1);
   assert.equal(titleFrame(FADE_OUT_AT, true).fade, 1);
-  for (let t = 1.0; t <= FADE_OUT_AT; t += 0.05) assert.equal(titleFrame(t, true).fade, 1);
-  assert.equal(titleFrame(3.5, true).fade, 0);
+  for (let t = 0.8; t <= FADE_OUT_AT; t += 0.05) assert.equal(titleFrame(t, true).fade, 1);
+  assert.equal(titleFrame(3.2, true).fade, 0);
 });
 
 test("skipping continues from what is on screen (no jump) and ends in 0.6 s", () => {
   for (const reduced of [false, true]) {
-    for (const skipAt of [0.3, 1.0, 2.0, 2.9]) {
+    for (const skipAt of [0.3, 1.0, 2.0, 2.9]) { // inside the fade-in, the hold and the fade-out
       const before = titleFrame(skipAt, reduced);
       const at = titleFrameSkippable(skipAt + 1e-6, skipAt, reduced);
       for (const k of KEYS) assert.ok(Math.abs(before[k] - at[k]) < 1e-3, `${k} jumps at skip ${skipAt}`);

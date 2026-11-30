@@ -16,6 +16,7 @@ import { WALK_STOPS } from './scene/cameraPath'
 import { Effects } from './scene/Effects'
 import { CASES } from './scene/layout'
 import { MuseumScene } from './scene/MuseumScene'
+import { EnterButton } from './ui/EnterButton'
 import { NextButton } from './ui/NextButton'
 import { WalkHint } from './ui/WalkHint'
 import { OpeningAnnouncer } from './ui/OpeningAnnouncer'
@@ -113,6 +114,7 @@ export default function App() {
         <OpeningAnnouncer />
         <WalkHint />
         <NextButton />
+        <EnterButton />
         <SoundButton />
         <WakeButton />
         {awakening.active && awakening.panel && !overlayOpen && (

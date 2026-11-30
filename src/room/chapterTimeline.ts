@@ -2,14 +2,14 @@
  * The timing of a chapter title (SPRING, SUMMER, AUTUMN, WINTER). Pure: the same time
  * always gives the same picture. No React, no clock.
  *
- *  normal           gather 1.2 s, hold 1.5 s, dissolve 1.0 s  (3.7 s)
- *  reduced motion   fade in 1.0 s, hold 1.5 s, fade out 1.0 s (3.5 s)
+ *  normal           fade in 0.8 s, hold 1.6 s, fade out 0.8 s  (3.2 s)
+ *  reduced motion   the same plain fade (3.2 s)
  *  skipped          the title dissolves (or fades) out over 0.6 s from the moment of the skip
  */
-export const GATHER_S = 1.2
-export const HOLD_S = 1.5
-export const DISSOLVE_S = 1.0
-export const FADE_S = 1.0
+export const GATHER_S = 0.8
+export const HOLD_S = 1.6
+export const DISSOLVE_S = 0.8
+export const FADE_S = 0.8
 export const SKIP_S = 0.6
 
 export type TitleFrame = {

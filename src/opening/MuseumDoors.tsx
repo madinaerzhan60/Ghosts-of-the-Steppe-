@@ -5,7 +5,7 @@ import { playCreak } from '../audio/ambience'
 import { surfaces } from '../theme/surfaces'
 import { doorLeaf } from './archShapes'
 import { DOOR, FACADE } from './openingLayout'
-import { getStage, openingLive, stageAtLeast } from './openingStore'
+import { getStage, openingLive, requestEnter, stageAtLeast, useEntered, useStage } from './openingStore'
 
 const OPEN_ANGLE = 1.5 // ~86°, swung into the hall
 const DURATION = 4.8 // seconds: slow, by themselves
@@ -21,6 +21,10 @@ export function MuseumDoors() {
   const left = useRef<Group>(null)
   const right = useRef<Group>(null)
   const anim = useRef({ start: -1 })
+  const stage = useStage()
+  const entered = useEntered()
+  /** The open doorway is a second way in (besides the Enter button), once the doors are open. */
+  const hotspot = stage === 'enter' && !entered
 
   const leaves = useMemo(
     () => ({
@@ -50,6 +54,21 @@ export function MuseumDoors() {
   // (the right leaf sits 1 mm deeper so the overlapping edges never z-fight)
   return (
     <group>
+      {hotspot && (
+        <mesh
+          position={[0, DOOR.height / 2, FACADE.depth / 2 + 0.3]}
+          onClick={(e) => {
+            e.stopPropagation()
+            document.body.style.cursor = ''
+            requestEnter()
+          }}
+          onPointerOver={() => (document.body.style.cursor = 'pointer')}
+          onPointerOut={() => (document.body.style.cursor = '')}
+        >
+          <planeGeometry args={[DOOR.width, DOOR.height]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+        </mesh>
+      )}
       {[
         { ref: left, x: -DOOR.width / 2, dir: 1 as const, shape: leaves.left },
         { ref: right, x: DOOR.width / 2, dir: -1 as const, shape: leaves.right },

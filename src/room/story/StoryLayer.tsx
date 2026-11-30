@@ -1,21 +1,24 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { DataTexture, Texture, Vector2, VideoTexture, type ShaderMaterial } from 'three'
+import { DataTexture, MirroredRepeatWrapping, Texture, Vector2, VideoTexture, type ShaderMaterial } from 'three'
 import { REDUCED_MOTION } from '../../config/quality'
 import { parallaxLive } from './parallaxLive'
 import { loadScene, type SceneAssets } from './storyAssets'
+import { IMAGE_ZOOM_MAX, IMAGE_ZOOM_MIN, LEAN_PX } from './storyMotion'
 
 /** Crossfade between scenes, seconds. */
 export const CROSSFADE_S = 1.2
-/** The picture is drawn this much larger than the screen: room to lean and to displace, no stretched edges. */
-const BASE_ZOOM = 1.08
-/** "Breathing": the zoom slowly goes to this and back (12 s each way) while a scene has no video. */
-const BREATH_ZOOM = 0.03
+/**
+ * Pictures breathe between 1.0 and 1.03 (12 s each way) and lean at most 6 px with the pointer.
+ * Videos are shown whole: scale 1.0, no lean, no depth displacement (the video moves by itself).
+ * A tiny overshoot at the edge shows mirrored pixels, never a stretched edge.
+ */
+const BASE_ZOOM = IMAGE_ZOOM_MIN
+const BREATH_ZOOM = IMAGE_ZOOM_MAX - IMAGE_ZOOM_MIN
 const BREATH_PERIOD_S = 24
 /** How long the video takes to fade in over the picture once it plays, seconds. */
 const VIDEO_FADE_S = 1.0
-/** Mouse leans the picture this many pixels at most (no depth map); with a depth map, 0.025 of the picture. */
-const LEAN_PX = 14
+/** With a depth map the pointer displaces the picture by 0.025 of it (near parts more); without, by LEAN_PX pixels. */
 const DEPTH_STRENGTH = 0.025
 
 const vertexShader = /* glsl */ `
@@ -110,12 +113,14 @@ export function StoryLayer({ id, instant = false, onSettled }: Props) {
   const imageTex = useMemo(() => {
     if (!assets) return null
     const t = new Texture(assets.image)
+    t.wrapS = t.wrapT = MirroredRepeatWrapping
     t.needsUpdate = true
     return t
   }, [assets])
   const depthTex = useMemo(() => {
     if (!assets?.depth) return null
     const t = new Texture(assets.depth)
+    t.wrapS = t.wrapT = MirroredRepeatWrapping
     t.needsUpdate = true
     return t
   }, [assets])
@@ -182,7 +187,9 @@ export function StoryLayer({ id, instant = false, onSettled }: Props) {
     u.uImage!.value = imageTex
     u.uImageAspect!.value = assets.image.naturalWidth / Math.max(1, assets.image.naturalHeight)
     u.uScreenAspect!.value = size.width / Math.max(1, size.height)
-    u.uHasDepth!.value = depthTex && !REDUCED_MOTION ? 1 : 0
+    // A scene with a video is shown whole and still: no zoom, no lean, no depth displacement.
+    const isVideoScene = !!assets.video
+    u.uHasDepth!.value = depthTex && !REDUCED_MOTION && !isVideoScene ? 1 : 0
     if (depthTex) u.uDepth!.value = depthTex
 
     let videoMix = 0
@@ -194,14 +201,15 @@ export function StoryLayer({ id, instant = false, onSettled }: Props) {
     }
     u.uVideoMix!.value = videoMix
 
-    if (REDUCED_MOTION) {
+    if (REDUCED_MOTION || isVideoScene) {
       u.uZoom!.value = 1
       u.uMouse!.value.set(0.5, 0.5)
+      u.uLean!.value.set(0, 0)
       return
     }
-    // Slow breathing for pictures; a video moves by itself, so the breath eases out as it fades in.
+    // Slow breathing for pictures, 1.0 -> 1.03 and back.
     const breath = 0.5 - 0.5 * Math.cos((2 * Math.PI * now) / BREATH_PERIOD_S)
-    u.uZoom!.value = BASE_ZOOM + BREATH_ZOOM * breath * (1 - videoMix)
+    u.uZoom!.value = BASE_ZOOM + BREATH_ZOOM * breath
     u.uMouse!.value.set(parallaxLive.x, parallaxLive.y)
     // Without a depth map the picture leans up to LEAN_PX pixels (the mouse range is 1 wide: 2 x 0.5).
     u.uLean!.value.set((2 * LEAN_PX) / Math.max(1, size.width), (2 * LEAN_PX) / Math.max(1, size.height))

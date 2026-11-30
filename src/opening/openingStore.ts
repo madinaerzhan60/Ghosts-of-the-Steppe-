@@ -18,6 +18,8 @@ const state = {
   stage: 'title' as Stage,
   /** Text currently shown in 3D, mirrored for screen readers. */
   announce: '',
+  /** The visitor chose to go in (the Enter button or the door). Only then does the walk carry them inside. */
+  entered: false,
 }
 
 /** Per-frame values shared between scene components (not reactive). */
@@ -48,6 +50,22 @@ export function advanceStage(next: Stage) {
   if (STAGES.indexOf(next) <= STAGES.indexOf(state.stage)) return
   state.stage = next
   notify()
+}
+
+/** Has the visitor chosen to enter the hall? */
+export function getEntered(): boolean {
+  return state.entered
+}
+
+/** The visitor pressed Enter (or clicked the open door). Only possible once the doors are open. */
+export function requestEnter() {
+  if (state.entered || STAGES.indexOf(state.stage) < STAGES.indexOf('enter')) return
+  state.entered = true
+  notify()
+}
+
+export function useEntered(): boolean {
+  return useSyncExternalStore(subscribe, () => state.entered)
 }
 
 export function stageAtLeast(stage: Stage, min: Stage) {

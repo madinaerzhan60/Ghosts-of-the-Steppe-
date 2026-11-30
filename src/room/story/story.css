@@ -65,32 +65,32 @@
 /* The caption sits on a soft dark gradient, so it reads on any picture. */
 .story__shade {
   top: auto;
-  height: 52%;
+  height: 30%; /* only the bottom 30%: the illustration stays visible above it */
   background: linear-gradient(
     to top,
-    color-mix(in srgb, var(--color-background) 88%, transparent) 0%,
-    color-mix(in srgb, var(--color-background) 60%, transparent) 45%,
+    color-mix(in srgb, var(--color-background) 86%, transparent) 0%,
+    color-mix(in srgb, var(--color-background) 52%, transparent) 55%,
     transparent 100%
   );
 }
 
-/* ---------- chapter title ---------- */
+/* ---------- chapter title: cream letters, soft shadow, upper third, nothing behind them ---------- */
 
 .story .story-title {
   position: absolute;
-  top: 16%;
+  top: 12%;
   left: 0;
   right: 0;
   margin: 0;
   text-align: center;
   font-family: 'Forum', Georgia, serif;
-  font-size: clamp(48px, 9vw, 120px);
-  line-height: 1;
-  color: var(--animal);
+  font-size: clamp(40px, 6vw, 72px);
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  color: var(--color-cream);
   text-shadow:
-    0 0 18px color-mix(in srgb, var(--animal) 70%, transparent),
-    0 0 48px color-mix(in srgb, var(--animal) 45%, transparent),
-    0 0 3px var(--color-background);
+    0 2px 14px color-mix(in srgb, var(--color-background) 60%, transparent),
+    0 0 3px color-mix(in srgb, var(--color-background) 45%, transparent);
   pointer-events: none;
 }
 
@@ -120,7 +120,21 @@
   color: var(--color-ghost);
 }
 
-/* ---------- decision cards: paper, warm ---------- */
+/* ---------- decision cards: paper, warm; 15% smaller and lower on the screen ---------- */
+
+.story .room-ui {
+  padding-bottom: max(1.4vh, 10px);
+  gap: 10px;
+}
+
+.story .room-decision {
+  width: min(44.2rem, 100%); /* 52rem x 0.85 */
+  gap: 10px;
+}
+
+.story .room-cards {
+  gap: 14px;
+}
 
 .story .room-decision__prompt {
   color: var(--color-lamp);
@@ -131,6 +145,9 @@
 
 .story .room-decision__season {
   color: var(--color-ghost);
+  text-shadow:
+    0 1px 3px var(--color-background),
+    0 0 10px var(--color-background);
 }
 
 .story .room-card {
@@ -145,6 +162,9 @@
     inset 0 0 22px color-mix(in srgb, var(--color-ghost) 22%, transparent);
   backdrop-filter: none;
   font-family: 'Forum', Georgia, serif;
+  min-height: 95px; /* 112 x 0.85 */
+  padding: 15px 17px; /* 18 20 x 0.85 */
+  gap: 5px;
 }
 
 .story .room-card:hover,
@@ -162,7 +182,11 @@
 }
 
 .story .room-card__title {
-  font-size: clamp(19px, 2.1vw, 23px);
+  font-size: clamp(16px, 1.8vw, 19.5px); /* x 0.85 */
+}
+
+.story .room-decision__prompt {
+  font-size: clamp(21px, 2.9vw, 32px); /* x 0.85 */
 }
 
 @media (prefers-reduced-motion: reduce) {

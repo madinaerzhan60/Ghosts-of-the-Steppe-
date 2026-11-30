@@ -1,9 +1,9 @@
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import { MathUtils, Vector3, type PerspectiveCamera } from 'three'
-import { getStage, openingLive, stageAtLeast } from '../opening/openingStore'
+import { getEntered, getStage, openingLive, stageAtLeast } from '../opening/openingStore'
 import { getWelcomePose } from '../opening/welcomeFraming'
-import { getWalkTarget, setWalkLimits } from '../walk/walkInput'
+import { getWalkTarget, setWalkLimits, walkTo } from '../walk/walkInput'
 import { getCameraPose, OPENING, OPENING_PAGES, openingFraction, TOTAL_PAGES } from './cameraPath'
 import { awake } from '../awaken/awakeStore'
 import { getClosePose } from '../awaken/closePose'
@@ -23,7 +23,7 @@ const FOLLOW = 2.2
 const GLIDE = 2.2
 
 export function CameraRig() {
-  const rig = useRef({ pages: 0, close: 0, awake: 0 })
+  const rig = useRef({ pages: 0, close: 0, awake: 0, entering: false })
 
   useFrame(({ camera }, rawDelta) => {
     const delta = Math.min(rawDelta, 0.1)
@@ -32,9 +32,15 @@ export function CameraRig() {
     // The welcome gates the walk: it stops at the closed doors until they open,
     // and once inside the visitor can't walk back out.
     const doors = OPENING.doors * OPENING_PAGES
+    // Once the doors are open the walk still waits at the threshold: only the Enter button
+    // (or the open door) carries the visitor in. Scrolling, keys and clicks cannot.
     if (!stageAtLeast(stage, 'enter')) setWalkLimits(0, doors)
-    else if (!stageAtLeast(stage, 'hall')) setWalkLimits(doors, TOTAL_PAGES)
+    else if (!stageAtLeast(stage, 'hall')) setWalkLimits(doors, getEntered() ? TOTAL_PAGES : doors)
     else setWalkLimits(OPENING_PAGES, TOTAL_PAGES)
+    if (getEntered() && !rig.current.entering) {
+      rig.current.entering = true
+      walkTo(OPENING_PAGES) // into the hall, once
+    }
 
     const r = rig.current
     r.pages = MathUtils.damp(r.pages, getWalkTarget(), FOLLOW, delta)

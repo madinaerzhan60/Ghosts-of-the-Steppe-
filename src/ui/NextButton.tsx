@@ -1,7 +1,7 @@
 import { LANG } from '../content/lang'
 import opening from '../content/opening.json' with { type: 'json' }
 import { useAwakeSnapshot } from '../awaken/useAwake'
-import { useStage, type Stage } from '../opening/openingStore'
+import { useEntered, useStage, type Stage } from '../opening/openingStore'
 import { walkNext } from '../walk/walkInput'
 import './nextButton.css'
 
@@ -15,7 +15,9 @@ const WAITING: readonly Stage[] = ['arrive', 'fly', 'open']
 export function NextButton() {
   const stage = useStage()
   const { active } = useAwakeSnapshot()
-  const hidden = WAITING.includes(stage) || active !== null
+  const entered = useEntered()
+  // At the open doors only "Enter" goes on.
+  const hidden = WAITING.includes(stage) || (stage === 'enter' && !entered) || active !== null
 
   return (
     <button

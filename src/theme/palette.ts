@@ -17,6 +17,7 @@ export const palette = {
   ghost: '#f0b968', // Üki's amber eyes, lanterns and other warm accents
   stone: '#6f82b3', // statues (forgotten), blue slate
   lamp: '#ffe6c2', // warm-white ceiling spots
+  cream: '#f6ead2', // chapter titles over the illustrated scenes (asked for explicitly)
   // Outdoor object colors (requested explicitly for the museum, lanterns and grass).
   museumStone: '#5a6a9a', // museum facade, columns and steps: pale blue-grey stone
   doorGlow: '#ffb866', // warm light spilling from the door gap and window
