@@ -37,7 +37,6 @@ export function Postcard({ onAgain }: Props) {
         litCaseIds: CASE_IDS.filter(isLit),
         animals,
         date: new Date(),
-        location: window.location,
       }),
     [animals],
   )

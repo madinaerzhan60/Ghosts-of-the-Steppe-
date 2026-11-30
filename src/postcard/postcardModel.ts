@@ -3,6 +3,7 @@
 
 import script from '../content/script.en.json' with { type: 'json' }
 import type { Animal } from '../content/types.ts'
+import { SITE_URL } from '../config/site.ts'
 import type { Epilogue } from '../room/decisions.ts'
 import { CASES } from '../scene/layout.ts'
 import { sanitizeName } from '../name/visitorName.ts'
@@ -77,9 +78,9 @@ export function footerText(date: Date): string {
   return `${P.footer} · ${postcardDate(date)}`
 }
 
-/** The site address as shown on the card: the host of the page the visitor is on. */
-export function siteUrl(location: { host: string } | undefined): string {
-  return location?.host ?? ''
+/** The site address as shown on the card: the fixed address in config/site.ts, never the current page. */
+export function siteUrl(): string {
+  return SITE_URL.trim()
 }
 
 /** "ghosts-of-the-steppe-{name}.png"; without a name, "ghosts-of-the-steppe.png". */
@@ -107,7 +108,6 @@ export function postcardData(input: {
   litCaseIds: Iterable<string>
   animals: readonly Pick<Animal, 'id' | 'color'>[]
   date: Date
-  location?: { host: string }
 }): PostcardData {
   const name = sanitizeName(input.name)
   return {
@@ -117,7 +117,7 @@ export function postcardData(input: {
     letter: letterFor(input.ending, name),
     stamps: stampStates(input.litCaseIds, input.animals),
     footer: footerText(input.date),
-    url: siteUrl(input.location),
+    url: siteUrl(),
   }
 }
 

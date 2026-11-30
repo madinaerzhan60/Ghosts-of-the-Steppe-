@@ -10,10 +10,12 @@ import { getLeopardEnding, setLeopardEnding } from "../src/postcard/endingStore.
 import {
   CARD_SIDE, ENDINGS, MAX_LEAN_DEG, PNG_SIZE, STAMPS, endingTitle, footerText, leanAngles, letterFor, postcardData,
   postcardDate, postcardFileName, salutation, stampStates,
+  siteUrl,
 } from "../src/postcard/postcardModel.ts";
 import { BACK_RECT, FRONT_RECT, renderPostcard, type Deps } from "../src/postcard/postcardImage.ts";
 import { waxSealSvg } from "../src/postcard/waxSeal.ts";
 import { PAW_PATH } from "../src/postcard/pawPrint.ts";
+import { SITE_URL } from "../src/config/site.ts";
 
 const animals = loadAnimals();
 const caseOf = (animalId: string) => CASES.find((c) => c.animal === animalId)!.id;
@@ -203,7 +205,6 @@ function sampleData(name: string, ending: "bright" | "middle" | "faded", litAnim
     litCaseIds: litAnimals.map(caseOf),
     animals,
     date: new Date(2026, 10, 30),
-    location: { host: "example.org" },
   });
 }
 
@@ -231,7 +232,7 @@ test("the saved picture is 1080 x 1920 with the front on top and the back below"
   assert.ok(at("Guardian of the Mountains"), "the ending's title is on the front");
   assert.ok(at("Dear Dana,") && at("Dear Dana,")!.y > BACK_RECT.y, "the letter's greeting is on the back");
   assert.ok(texts.some((t) => t.text.startsWith("Night Museum")), "the small print is on the back");
-  assert.ok(texts.some((t) => t.text === "example.org"), "and the site address");
+  assert.equal(texts.some((t) => t.text === SITE_URL.trim()), SITE_URL.trim() !== "", "and the fixed site address, when there is one");
   assert.equal(canvases.length, 1, "all four stamps are lit: nothing needed to be turned grey");
 });
 
@@ -245,4 +246,13 @@ test("unlit stamps are turned grey on a small canvas of their own; no name uses 
   assert.ok(texts.includes("Dear human,"));
   assert.ok(texts.includes("Keeper of Memories"));
   assert.ok(texts.filter((t) => t === "Ghosts of the Steppe").length >= 2, "the headline and, with no name, the big handwriting");
+});
+
+test("the address on the back is the fixed site address, not the page the visitor is on", () => {
+  const data = sampleData("Dana", "bright", ["turan-tiger"]);
+  assert.equal(data.url, SITE_URL.trim());
+  assert.equal(siteUrl(), SITE_URL.trim());
+  const model = readFileSync(new URL("../src/postcard/postcardModel.ts", import.meta.url), "utf8");
+  const card = readFileSync(new URL("../src/postcard/Postcard.tsx", import.meta.url), "utf8");
+  assert.ok(!/window\.location|location\??\.host/.test(model + card), "no page address on the card");
 });

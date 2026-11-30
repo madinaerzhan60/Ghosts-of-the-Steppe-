@@ -163,6 +163,14 @@ export const REST_TIP_ANGLES: readonly number[] = Array.from({ length: 6 }, (_, 
 const RAD = Math.PI / 180
 const f1 = (v: number) => v.toFixed(1)
 
+/**
+ * How far in the notch between two feather tips sits, as a share of the shorter tip's length.
+ * Shallow notches (0.9, they were 0.8) keep the outer edge soft: with the wings up the tips read as
+ * one scalloped edge, not as fingers.
+ */
+const NOTCH = 0.9
+const LAST_NOTCH = 0.82
+
 /** A point of the wing. The farther from the root, the more `bend` (degrees) it follows: a soft curve. */
 export function wingPoint(phi: number, r: number, bend = 0): Pt {
   const a = (phi + bend * Math.pow(Math.max(0, r) / WING_LENGTH, 1.6)) * RAD
@@ -188,8 +196,8 @@ export function wingFanPath(bend: number, tipAngles: readonly number[] = REST_TI
     const r = WING_TIP_RADII[i]!
     const end =
       i < n - 1
-        ? P(phis[i]! - half, Math.min(r, WING_TIP_RADII[i + 1]!) * 0.8)
-        : P(phis[i]! - half, r * 0.72)
+        ? P(phis[i]! - half, Math.min(r, WING_TIP_RADII[i + 1]!) * NOTCH)
+        : P(phis[i]! - half, r * LAST_NOTCH)
     // One soft, rounded feather tip: out to the tip and back in to the next notch.
     d += `C${pp(P(phis[i]! + half * 1.15, r * 1.1))} ${pp(P(phis[i]! - half * 1.15, r * 1.1))} ${pp(end)}`
   }
