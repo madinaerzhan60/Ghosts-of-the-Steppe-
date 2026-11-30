@@ -3,6 +3,7 @@ import { useSoundEnabled } from '../audio/ambience'
 import { LANG } from '../content/lang'
 import opening from '../content/opening.json' with { type: 'json' }
 import { useWalkStarted } from '../walk/walkInput'
+import { isTouchDevice, walkHintText } from './hintText'
 import './walkHint.css'
 
 /** The hint appears once the title has begun to form. */
@@ -17,6 +18,7 @@ export function WalkHint() {
   const walking = useWalkStarted()
   const soundOn = useSoundEnabled()
   const [ready, setReady] = useState(false)
+  const [touch] = useState(isTouchDevice)
 
   useEffect(() => {
     const id = window.setTimeout(() => setReady(true), SHOW_AFTER_MS)
@@ -26,7 +28,7 @@ export function WalkHint() {
   const visible = ready && !walking
   return (
     <div className={visible ? 'walk-hint is-visible' : 'walk-hint'} aria-hidden={!visible}>
-      <p className="walk-hint__main">{opening.hint[LANG]}</p>
+      <p className="walk-hint__main">{walkHintText(touch, LANG)}</p>
       <p className={soundOn ? 'walk-hint__sub' : 'walk-hint__sub is-on'}>{opening.tap[LANG]}</p>
     </div>
   )

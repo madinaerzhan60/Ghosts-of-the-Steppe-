@@ -1,7 +1,10 @@
 [
   {
     "id": "turan-tiger",
-    "name": { "en": "Turan tiger", "ru": "Туранский тигр" },
+    "name": {
+      "en": "Turan tiger",
+      "ru": "Туранский тигр"
+    },
     "state": "returning",
     "caseIndex": 0,
     "facts": [
@@ -19,7 +22,7 @@
           "en": "Ile-Balkhash State Nature Reserve was created.",
           "ru": "Создан Государственный природный заповедник «Иле-Балхаш»."
         },
-        "source": "https://conservewildcats.org/?p=23268"
+        "source": "https://conservewildcats.org/2026/08/25/kazakhstan-tiger-reintroduction/"
       },
       {
         "year": 2026,
@@ -27,7 +30,7 @@
           "en": "The tigress Umit was released into the wild — the first wild tiger in Kazakhstan in 70 years.",
           "ru": "Тигрица Умит выпущена на волю — первый дикий тигр в Казахстане за 70 лет."
         },
-        "source": "https://conservewildcats.org/?p=23268"
+        "source": "https://conservewildcats.org/2026/08/25/kazakhstan-tiger-reintroduction/"
       }
     ],
     "fund": {
@@ -36,6 +39,106 @@
         "ru": "WWF – возвращение тигра в Иле-Балхаш"
       },
       "url": "https://tigers.panda.org/copy_of_home_17042019_0337/our_work/tigerlandscapes_where_we_work/ili_balkhash"
+    },
+    "color": "#ff8a3d",
+    "wakeLine": {
+      "en": "Do you hear the reeds? I used to walk here."
+    }
+  },
+  {
+    "id": "saiga",
+    "name": {
+      "en": "Saiga"
+    },
+    "state": "forgotten",
+    "caseIndex": 1,
+    "facts": [
+      {
+        "year": 2024,
+        "text": {
+          "en": "In 2024 the people who saved the saiga won the Earthshot Prize."
+        },
+        "source": "https://astanatimes.com/2025/06/kazakhstan-to-donate-1500-saiga-antelopes-to-china-for-species-restoration-effort/"
+      }
+    ],
+    "color": "#ffd166",
+    "wakeLine": {
+      "en": "Listen… can you hear the herd running?"
+    }
+  },
+  {
+    "id": "snow-leopard",
+    "name": {
+      "en": "Snow leopard",
+      "ru": "Снежный барс"
+    },
+    "state": "returning",
+    "caseIndex": 2,
+    "facts": [
+      {
+        "year": 1995,
+        "text": {
+          "en": "In 1995 there were only 80–100 snow leopards in Kazakhstan. Today there are about 190."
+        },
+        "source": "https://www.undp.org/kazakhstan/stories/achievements-kazakhstan-conservation-snow-leopard",
+        "moreSources": [
+          "https://24.kz/en/802010-snow-leopard-day-kazakhstan-monitors-around-190-snow-leopards"
+        ]
+      }
+    ],
+    "measures": [
+      {
+        "id": "protected-areas",
+        "text": {
+          "en": "Kazakhstan protected the mountains: about 70% of its snow leopards now live in protected areas."
+        },
+        "source": "https://www.undp.org/kazakhstan/stories/achievements-kazakhstan-conservation-snow-leopard"
+      },
+      {
+        "id": "cameras-collars",
+        "text": {
+          "en": "Near Almaty, more than 50 camera traps watch the trails, and rangers follow leopards with GPS collars."
+        },
+        "source": "https://24.kz/en/802010-snow-leopard-day-kazakhstan-monitors-around-190-snow-leopards"
+      },
+      {
+        "id": "corrals",
+        "text": {
+          "en": "Herders got strong pens. Where this was tried in India, attacks dropped by up to 90%."
+        },
+        "source": "https://snowleopard.org/our-work/conservation-programs/predation-prevention/"
+      }
+    ],
+    "fund": {
+      "name": {
+        "en": "Snow Leopard Trust — Predation Prevention"
+      },
+      "url": "https://snowleopard.org/our-work/conservation-programs/predation-prevention/"
+    },
+    "color": "#9fe8ff",
+    "wakeLine": {
+      "en": "You came for me."
+    }
+  },
+  {
+    "id": "caspian-seal",
+    "name": {
+      "en": "Caspian seal"
+    },
+    "state": "forgotten",
+    "caseIndex": 3,
+    "facts": [
+      {
+        "year": 2024,
+        "text": {
+          "en": "The Caspian seal lives only in the Caspian Sea. In autumn 2024, almost 2,000 dead seals were found on the coast of Mangystau."
+        },
+        "source": "https://caspianpost.com/kazakhstan/kazakhstan-to-establish-nature-reserve-for-caspian-seal-conservation"
+      }
+    ],
+    "color": "#5ee6d0",
+    "wakeLine": {
+      "en": "Is the ice still there?"
     }
   }
 ]

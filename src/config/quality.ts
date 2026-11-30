@@ -22,11 +22,6 @@ export const LIGHT_MODE = detectLightMode()
 export const MAX_POINTS_PER_GHOST = 20_000
 export const GHOST_POINTS = LIGHT_MODE ? 6_000 : MAX_POINTS_PER_GHOST
 
-/** Üki, the guide owl (a ghost, so within MAX_POINTS_PER_GHOST). */
-export const UKI_POINTS = LIGHT_MODE ? 2_500 : 6_000
-/** Ring buffer of fading trail particles while Üki flies. */
-export const UKI_TRAIL_POINTS = LIGHT_MODE ? 90 : 300
-
 /** Respect the OS "reduce motion" setting (calmer grass and drifting). */
 export const REDUCED_MOTION =
   typeof window !== 'undefined' &&
@@ -39,3 +34,6 @@ export const GROUND_FOG_LAYERS = LIGHT_MODE ? 2 : 3
 export const FIREFLIES = LIGHT_MODE ? 50 : 140
 /** Title particles (a ghost-like effect, so within MAX_POINTS_PER_GHOST). */
 export const TITLE_POINTS = LIGHT_MODE ? 3_000 : 6_000
+
+// Lit lanterns in the hall: every lit animal is a particle ghost (within MAX_POINTS_PER_GHOST).
+export const HALL_GHOST_POINTS = LIGHT_MODE ? 3_000 : 9_000

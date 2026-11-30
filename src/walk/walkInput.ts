@@ -1,11 +1,13 @@
-// Walking input: wheel / trackpad, touch drag, arrow keys and the "Next" button
-// all move one target value, measured in "pages" (one viewport height of scrolling
-// = one page). The camera follows that target with damping (CameraRig).
+// Walking input: wheel / trackpad, touch swipes, arrow keys and the Next / Back buttons all
+// move the visitor to the NEXT or PREVIOUS resting point (a "stop"), one at a time. A stop is
+// never skipped. The camera follows the target with damping (CameraRig). Positions are measured
+// in "pages" (see scene/cameraPath).
 //
-// Discrete "intents" (start of a wheel gesture, a swipe, a key, a click, Next) are
-// broadcast separately, so the dialogue can use them to show the next line.
+// Discrete "intents" (a wheel gesture, a swipe, a key, Next) are broadcast separately, so the
+// dialogue can use them to show the next line.
 
 import { useSyncExternalStore } from 'react'
+import { adjacentStop, createStepGate, directionOf, type Direction } from './steps.ts'
 
 const state = {
   target: 0,
@@ -19,25 +21,35 @@ let stops: readonly number[] = []
 const intentListeners = new Set<() => void>()
 const changeListeners = new Set<() => void>()
 
-const ARROW_STEP = 0.3 // pages per arrow key press
-const TOUCH_GAIN = 1.3 // a full-height swipe walks a bit more than a page
-const WHEEL_GESTURE_GAP = 350 // ms of silence that separates two wheel gestures
+const SWIPE_MIN_PX = 40 // a swipe shorter than this is a tap or a wobble
 
 function emitIntent() {
   intentListeners.forEach((l) => l())
 }
 
+/** While locked (a story is open), the visitor cannot walk. */
+let locked = false
+export function setWalkLocked(value: boolean) {
+  locked = value
+}
+
 function setTarget(value: number) {
-  state.target = Math.min(state.max, Math.max(state.min, value))
-  if (!state.started && state.target > 0.02) {
-    state.started = true
-    changeListeners.forEach((l) => l())
-  }
+  if (locked) return
+  const next = Math.min(state.max, Math.max(state.min, value))
+  if (next === state.target) return
+  state.target = next
+  if (!state.started && state.target > 0.02) state.started = true
+  changeListeners.forEach((l) => l())
 }
 
 /** Current target, pages. */
 export function getWalkTarget() {
   return state.target
+}
+
+/** Walk to a point (pages), within the current limits. */
+export function walkTo(pages: number) {
+  setTarget(pages)
 }
 
 /** The walk is gated by the opening (e.g. stopped at the closed doors). */
@@ -47,21 +59,29 @@ export function setWalkLimits(min: number, max: number) {
   setTarget(state.target)
 }
 
-/** Resting points along the walk (pages), used by Next / Page Down / Space. */
+/** Resting points along the walk (pages). */
 export function setWalkStops(values: readonly number[]) {
   stops = [...values].sort((a, b) => a - b)
 }
 
+/** The stop next to the current target in one direction, within the limits. */
+export function canStep(dir: Direction): boolean {
+  return adjacentStop(stops, state.target, dir, state.min, state.max) !== state.target
+}
+
+function step(dir: Direction) {
+  setTarget(adjacentStop(stops, state.target, dir, state.min, state.max))
+}
+
 /** Move to the next resting point (and count as an intent). */
 export function walkNext() {
-  const next = stops.find((s) => s > state.target + 0.05)
-  if (next !== undefined) setTarget(next)
+  step(1)
   emitIntent()
 }
 
-function walkPrevious() {
-  const prev = [...stops].reverse().find((s) => s < state.target - 0.05)
-  if (prev !== undefined) setTarget(prev)
+/** Move to the previous resting point. */
+export function walkPrevious() {
+  step(-1)
 }
 
 export function onWalkIntent(listener: () => void): () => void {
@@ -69,6 +89,23 @@ export function onWalkIntent(listener: () => void): () => void {
   return () => {
     intentListeners.delete(listener)
   }
+}
+
+const subscribeChange = (l: () => void) => {
+  changeListeners.add(l)
+  return () => {
+    changeListeners.delete(l)
+  }
+}
+
+/** Whether there is a stop to walk to in one direction (for the Next / Back buttons). */
+export function useCanStep(dir: Direction): boolean {
+  return useSyncExternalStore(subscribeChange, () => canStep(dir))
+}
+
+/** The walk target, pages. */
+export function useWalkTarget(): number {
+  return useSyncExternalStore(subscribeChange, () => state.target)
 }
 
 export function useWalkStarted(): boolean {
@@ -83,55 +120,60 @@ export function useWalkStarted(): boolean {
   )
 }
 
+const isTextField = (t: EventTarget | null) =>
+  t instanceof HTMLElement && !!t.closest('input, select, textarea')
 const isControl = (t: EventTarget | null) =>
   t instanceof HTMLElement && !!t.closest('button, a, input, select, textarea')
 
 /** Attach the window listeners once; returns a cleanup function. */
 export function attachWalkInput(): () => void {
-  let lastWheel = 0
-  let touchY: number | null = null
-  let touchMoved = 0
+  const gate = createStepGate()
+  let touchStart: { x: number; y: number } | null = null
+  let touchEnd: { x: number; y: number } | null = null
 
   const onWheel = (e: WheelEvent) => {
     const px = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY
-    setTarget(state.target + px / Math.max(1, window.innerHeight))
-    const now = performance.now()
-    if (now - lastWheel > WHEEL_GESTURE_GAP) emitIntent()
-    lastWheel = now
+    const dir = directionOf(px)
+    if (dir === 0 || !gate.accept(performance.now(), Math.abs(px))) return
+    if (dir === 1) walkNext()
+    else walkPrevious()
   }
 
   const onTouchStart = (e: TouchEvent) => {
-    touchY = e.touches[0]?.clientY ?? null
-    touchMoved = 0
+    const t = e.touches[0]
+    touchStart = t ? { x: t.clientX, y: t.clientY } : null
+    touchEnd = touchStart
   }
   const onTouchMove = (e: TouchEvent) => {
-    const y = e.touches[0]?.clientY
-    if (touchY === null || y === undefined) return
-    const dy = touchY - y // finger up = walk forward
-    touchY = y
-    touchMoved += Math.abs(dy)
-    setTarget(state.target + (dy / Math.max(1, window.innerHeight)) * TOUCH_GAIN)
+    const t = e.touches[0]
+    if (t) touchEnd = { x: t.clientX, y: t.clientY }
   }
+  // One swipe = one stop: finger up walks forward, finger down walks back.
   const onTouchEnd = () => {
-    if (touchMoved > 40) emitIntent() // a swipe (taps arrive as pointerdown)
-    touchY = null
+    if (touchStart && touchEnd) {
+      const dy = touchStart.y - touchEnd.y
+      const dx = touchStart.x - touchEnd.x
+      if (Math.abs(dy) >= SWIPE_MIN_PX && Math.abs(dy) > Math.abs(dx) && gate.accept(performance.now(), Math.abs(dy))) {
+        if (dy > 0) walkNext()
+        else walkPrevious()
+      }
+    }
+    touchStart = null
+    touchEnd = null
   }
 
   const onKey = (e: KeyboardEvent) => {
-    if (isControl(e.target)) return // let focused buttons handle Space / Enter
+    if (isTextField(e.target) || e.repeat) return
     switch (e.key) {
       case 'ArrowDown':
       case 'ArrowRight':
-        setTarget(state.target + ARROW_STEP)
-        emitIntent()
+        walkNext()
         break
       case 'ArrowUp':
       case 'ArrowLeft':
-        setTarget(state.target - ARROW_STEP)
+        walkPrevious()
         break
       case 'PageDown':
-      case ' ':
-      case 'Enter':
         e.preventDefault()
         walkNext()
         break
@@ -139,11 +181,13 @@ export function attachWalkInput(): () => void {
         e.preventDefault()
         walkPrevious()
         break
+      case ' ':
+      case 'Enter':
+        if (isControl(e.target)) return // let focused buttons handle Space / Enter
+        e.preventDefault()
+        walkNext()
+        break
     }
-  }
-
-  const onPointer = (e: PointerEvent) => {
-    if (!isControl(e.target)) emitIntent() // click / tap anywhere: next line
   }
 
   window.addEventListener('wheel', onWheel, { passive: true })
@@ -151,13 +195,11 @@ export function attachWalkInput(): () => void {
   window.addEventListener('touchmove', onTouchMove, { passive: true })
   window.addEventListener('touchend', onTouchEnd, { passive: true })
   window.addEventListener('keydown', onKey)
-  window.addEventListener('pointerdown', onPointer)
   return () => {
     window.removeEventListener('wheel', onWheel)
     window.removeEventListener('touchstart', onTouchStart)
     window.removeEventListener('touchmove', onTouchMove)
     window.removeEventListener('touchend', onTouchEnd)
     window.removeEventListener('keydown', onKey)
-    window.removeEventListener('pointerdown', onPointer)
   }
 }

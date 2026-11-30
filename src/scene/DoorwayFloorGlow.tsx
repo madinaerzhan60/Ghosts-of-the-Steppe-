@@ -1,10 +1,14 @@
-import { useMemo } from 'react'
-import { AdditiveBlending, CanvasTexture } from 'three'
+import { useFrame } from '@react-three/fiber'
+import { useMemo, useRef, type RefObject } from 'react'
+import { AdditiveBlending, CanvasTexture, type MeshBasicMaterial } from 'three'
 import { palette } from '../theme/palette'
 import { CORRIDOR } from './layout'
 
-/** Faint warm pool of light on the floor in front of the doorway. */
-export function DoorwayFloorGlow() {
+const MAX_OPACITY = 0.28
+
+/** Warm pool of light on the floor in front of the finale window. Grows as the window opens (0..1). */
+export function DoorwayFloorGlow({ open }: { open: RefObject<number> }) {
+  const material = useRef<MeshBasicMaterial>(null)
   const map = useMemo(() => {
     const size = 128
     const canvas = document.createElement('canvas')
@@ -19,14 +23,19 @@ export function DoorwayFloorGlow() {
     return new CanvasTexture(canvas)
   }, [])
 
+  useFrame(() => {
+    if (material.current) material.current.opacity = MAX_OPACITY * (open.current ?? 0)
+  })
+
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, -CORRIDOR.length + 2]} renderOrder={1}>
-      <planeGeometry args={[4.5, 5]} />
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, -CORRIDOR.length + 2.5]} renderOrder={1}>
+      <planeGeometry args={[6, 6]} />
       <meshBasicMaterial
+        ref={material}
         map={map}
         color={palette.ghost}
         transparent
-        opacity={0.28}
+        opacity={0}
         blending={AdditiveBlending}
         depthWrite={false}
         fog={false}

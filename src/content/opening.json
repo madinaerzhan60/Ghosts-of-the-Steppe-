@@ -11,20 +11,38 @@
     "en": "scroll to walk",
     "ru": "прокрути, чтобы идти"
   },
+  "hintTouch": {
+    "en": "swipe or tap Next",
+    "ru": "проведи пальцем или нажми «Дальше»"
+  },
   "tap": {
     "en": "tap to begin",
     "ru": "нажми, чтобы начать"
   },
   "sound": {
-    "on": { "en": "Sound on", "ru": "Звук включён" },
-    "off": { "en": "Sound off", "ru": "Звук выключен" }
+    "on": {
+      "en": "Sound on",
+      "ru": "Звук включён"
+    },
+    "off": {
+      "en": "Sound off",
+      "ru": "Звук выключен"
+    }
   },
   "next": {
     "en": "Next",
     "ru": "Дальше"
   },
   "continue": {
-    "en": "click or scroll to continue",
-    "ru": "нажми или прокрути, чтобы продолжить"
+    "en": "scroll or press Next to continue",
+    "ru": "прокрути или нажми «Дальше», чтобы продолжить"
+  },
+  "continueTouch": {
+    "en": "swipe or tap Next to continue",
+    "ru": "проведи пальцем или нажми «Дальше», чтобы продолжить"
+  },
+  "enter": {
+    "en": "Enter",
+    "ru": "Войти"
   }
 }

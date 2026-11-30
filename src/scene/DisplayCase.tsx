@@ -1,9 +1,12 @@
 import { Suspense, useCallback, useMemo, useState } from 'react'
 import { LIGHT_MODE } from '../config/quality'
 import { surfaces } from '../theme/surfaces'
-import { AnimalStatue } from './AnimalStatue'
+import { CaseAnimal } from './CaseAnimal'
+import { CaseFloorGlow } from './CaseFloorGlow'
 import { CaseGlass } from './CaseGlass'
 import { CaseLamp } from './CaseLamp'
+import { CaseWarmth } from './CaseWarmth'
+import { caseHover } from './caseHover'
 import { Dust } from './Dust'
 import { STOP_DISTANCE, STOP_SHIFT, type CaseDef } from './layout'
 import { ModelErrorBoundary } from './ModelErrorBoundary'
@@ -11,7 +14,6 @@ import { MODELS } from './models'
 
 type Props = {
   def: CaseDef
-  onSelect: (id: string) => void
 }
 
 const PEDESTAL_H = 1.0
@@ -62,7 +64,7 @@ function statueYaw(def: CaseDef): number {
   return -angle
 }
 
-export function DisplayCase({ def, onSelect }: Props) {
+export function DisplayCase({ def }: Props) {
   const [glass, setGlass] = useState<{ w: number; h: number }>({ w: GLASS.w, h: GLASS.maxH })
 
   const yaw = statueYaw(def)
@@ -80,32 +82,30 @@ export function DisplayCase({ def, onSelect }: Props) {
 
   return (
     <group position={[def.x, 0, def.z]}>
-      {/* Clickable area: pedestal + glass + statue */}
+      {/* Pedestal + glass + statue. Hovering it makes Üki look at it; the lantern is lit with the button. */}
       <group
-        onClick={(e) => {
-          e.stopPropagation()
-          onSelect(def.id)
-        }}
         onPointerOver={(e) => {
           e.stopPropagation()
-          document.body.style.cursor = 'pointer'
+          caseHover.id = def.id
         }}
         onPointerOut={() => {
-          document.body.style.cursor = ''
+          if (caseHover.id === def.id) caseHover.id = null
         }}
       >
         {/* Pedestal */}
         <mesh position={[0, PEDESTAL_H / 2, 0]}>
           <boxGeometry args={[pedestalW, PEDESTAL_H, pedestalW]} />
-          <meshStandardMaterial color={surfaces.pedestal} roughness={0.8} />
+          <meshStandardMaterial color={surfaces.pedestal} emissive={surfaces.pedestal} emissiveIntensity={0.3} roughness={0.8} />
         </mesh>
 
         {/* Statue, standing on the case floor */}
         <group position={[0, PEDESTAL_H + 0.005, 0]}>
           <ModelErrorBoundary url={MODELS[def.model].url}>
             <Suspense fallback={null}>
-              <AnimalStatue
+              <CaseAnimal
                 model={def.model}
+                caseId={def.id}
+                animal={def.animal}
                 fill={fill}
                 viewAxis={axis}
                 maxHeight={STATUE_MAX_H}
@@ -117,8 +117,11 @@ export function DisplayCase({ def, onSelect }: Props) {
           </ModelErrorBoundary>
         </group>
 
-        <CaseGlass position={[0, PEDESTAL_H + glass.h / 2, 0]} width={glass.w} height={glass.h} />
+        <CaseGlass caseId={def.id} position={[0, PEDESTAL_H + glass.h / 2, 0]} width={glass.w} height={glass.h} />
+        <CaseWarmth caseId={def.id} position={[0, PEDESTAL_H + glass.h / 2, 0]} width={glass.w} height={glass.h} />
       </group>
+
+      <CaseFloorGlow def={def} />
 
       {/* Ceiling spot directly above the case */}
       <CaseLamp caseId={def.id} seed={def.z} />

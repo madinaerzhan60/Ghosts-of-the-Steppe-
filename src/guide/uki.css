@@ -1,0 +1,32 @@
+/* Üki: one SVG, moved with transforms only. */
+.uki-layer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.uki {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+  pointer-events: none;
+  overflow: visible;
+  visibility: hidden; /* shown by the first frame */
+}
+
+.uki [data-rig='hit'] {
+  pointer-events: all;
+  cursor: pointer;
+  outline: none;
+}
+
+.uki [data-rig='hit']:focus-visible {
+  stroke: var(--color-uki);
+  stroke-width: 3;
+  stroke-opacity: 0.6;
+  stroke-dasharray: 6 8;
+}

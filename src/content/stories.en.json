@@ -1,0 +1,92 @@
+{
+  "ui": {
+    "continue": "Continue",
+    "skip": "Skip",
+    "back": "Back to the hall",
+    "sceneSource": "Source for the story",
+    "soundOn": "Sound on",
+    "soundOff": "Sound off",
+    "didYouKnow": "Did you know?"
+  },
+  "stories": {
+    "turan-tiger": {
+      "pronoun": "his",
+      "wakeLine": "Do you hear the reeds? I used to walk here.",
+      "scenes": [
+        {
+          "id": "11-tiger-home",
+          "lines": [
+            "I lived in the reed forests along the Ili river and the shores of Balkhash.",
+            "This was my home."
+          ],
+          "source": "https://tigers.panda.org/copy_of_home_17042019_0337/our_work/tigerlandscapes_where_we_work/ili_balkhash"
+        },
+        {
+          "id": "12-tiger-gone",
+          "lines": [
+            "In 1948, the last of us in Kazakhstan was killed.",
+            "For seventy years, the reeds were silent."
+          ]
+        },
+        {
+          "id": "13-tiger-return",
+          "lines": [
+            "In 2018, people made a reserve for us here. In 2026, a tigress named Umit walked free.",
+            "Maybe I am coming home."
+          ]
+        }
+      ]
+    },
+    "saiga": {
+      "pronoun": "her",
+      "wakeLine": "Listen… can you hear the herd running?",
+      "scenes": [
+        {
+          "id": "21-saiga-home",
+          "lines": [
+            "Once, our herds covered the steppe like a moving sea."
+          ]
+        },
+        {
+          "id": "22-saiga-almost-gone",
+          "lines": [
+            "Not long ago, we were listed as critically endangered.",
+            "Some days, I could not see anyone else."
+          ]
+        },
+        {
+          "id": "23-saiga-back",
+          "lines": [
+            "People protected us, and we came back.",
+            "In 2024, the people who saved us won the Earthshot Prize."
+          ]
+        }
+      ]
+    },
+    "caspian-seal": {
+      "pronoun": "her",
+      "wakeLine": "Is the ice still there?",
+      "scenes": [
+        {
+          "id": "31-seal-home",
+          "lines": [
+            "This sea is our only home."
+          ]
+        },
+        {
+          "id": "32-seal-danger",
+          "lines": [
+            "In autumn 2024, almost 2,000 of us were found dead on the coast of Mangystau."
+          ]
+        },
+        {
+          "id": "33-seal-hope",
+          "lines": [
+            "Now Kazakhstan is making a nature reserve for us.",
+            "Please, keep our sea clean."
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -44,15 +44,6 @@ export const OUTSIDE_CAMERA = {
   door: { pos: new Vector3(0, GROUND_Y + 1.65, STEPS_FRONT_Z + 3.6), target: new Vector3(0, 2.6, 0) },
 } as const
 
-/** Üki: eyes open above the doors (under the window)... */
-export const UKI_PERCH = new Vector3(0, 3.45, FACADE.depth + 0.2)
-/** ...then it glides down and forms in front of the doors, close to the visitor... */
-export const UKI_WELCOME = new Vector3(0, 1.2, 2.4)
-/** ...and after the welcome flies to the doors. */
-export const UKI_DOOR = new Vector3(0, 2.0, FACADE.depth + PORCH.depth * 0.8)
-/** Üki is larger outside, seen against the big facade; normal size in the hall. */
-export const UKI_OUTSIDE_SCALE = 1.4
-
 /**
  * Sky (camera-relative, "at infinity"): a big low moon behind the right shoulder
  * of the museum roof, seen from the start of the path.
@@ -62,8 +53,8 @@ const MOON_AZ = MathUtils.degToRad(6) // to the right
 export const SKY = {
   moonDir: new Vector3(Math.sin(MOON_AZ) * Math.cos(MOON_EL), Math.sin(MOON_EL), -Math.cos(MOON_AZ) * Math.cos(MOON_EL)),
   moonDistance: 50,
-  /** Radius in metres at moonDistance (~4.5° across). */
-  moonRadius: 50 * Math.tan(MathUtils.degToRad(4.5)),
+  /** Radius in metres at moonDistance (~6.5° across). */
+  moonRadius: 50 * Math.tan(MathUtils.degToRad(6.5)),
 } as const
 
 /** Small oil lanterns along the path (x, z on the ground), alternating sides. */

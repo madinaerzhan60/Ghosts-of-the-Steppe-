@@ -14,13 +14,65 @@
     },
     {
       "id": "doors",
-      "text": "Behind these doors sleep those the steppe has lost, or almost lost. They turned to stone. Touch the glass, and they will remember. Follow me — and speak softly."
+      "text": "Behind these doors sleep those the steppe has lost, or almost lost. They turned to stone. Light a lantern for each of them, and they will remember. Follow me — and speak softly."
     }
   ],
-  "case": {
-    "text": "This one has turned to stone. Touch the glass to remember it."
+  "caseIntro": "This is the {name}. {hook} Shall we listen?",
+  "cases": {
+    "turan-tiger": {
+      "name": "Turan tiger",
+      "hook": "He has been gone since 1948.",
+      "source": "https://www.intellinews.com/kazakhstan-launches-programme-to-reintroduce-tigers-to-lost-habitat-346533"
+    },
+    "saiga": {
+      "name": "saiga",
+      "hook": "She almost disappeared.",
+      "source": "https://astanatimes.com/2025/06/kazakhstan-to-donate-1500-saiga-antelopes-to-china-for-species-restoration-effort/"
+    },
+    "snow-leopard": {
+      "name": "snow leopard",
+      "hook": "She still lives in our mountains.",
+      "source": "https://www.undp.org/kazakhstan/stories/achievements-kazakhstan-conservation-snow-leopard"
+    },
+    "caspian-seal": {
+      "name": "Caspian seal",
+      "hook": "Her sea is in danger.",
+      "source": "https://caspianpost.com/kazakhstan/kazakhstan-to-establish-nature-reserve-for-caspian-seal-conservation"
+    }
   },
+  "poke": [
+    {
+      "text": "Hoo! Careful, my feathers tickle."
+    },
+    {
+      "text": "The lantern keeps the dark from sitting too close to me."
+    },
+    {
+      "text": "Walk slowly. Sleeping things dream better when it is quiet."
+    },
+    {
+      "text": "I count the stars from up here. I always lose count at the same place."
+    }
+  ],
   "end": {
     "text": "The light ahead is waiting for those we remember."
+  },
+  "finale": {
+    "unlock": "You remembered all of them. Come.",
+    "captions": [
+      "They lived here long before us.",
+      "Some are gone. Some are coming back. Some still need us.",
+      "Remembering is the first step. Here is the next one."
+    ],
+    "enter": "Step through the window",
+    "actionsTitle": "Ways to help",
+    "save": "Save your card",
+    "again": "Walk the hall again",
+    "cardTitle": "I remembered {n} spirits of the steppe",
+    "cardGame": "Ghosts of the Steppe"
+  },
+  "ui": {
+    "light": "Light the lantern",
+    "back": "Back"
   }
 }

@@ -14,11 +14,32 @@ export type ScriptLine = {
 type Script = {
   whisper: ScriptLine
   welcome: ScriptLine[]
-  case: ScriptLine
   end: ScriptLine
 }
 
 /** All spoken / whispered lines, in the visitor's language (English by default). */
 export const SCRIPT: Script = (LANG === 'ru' ? ru : en) as Script
 
-export type ScriptLineId = 'case' | 'end'
+export type ScriptLineId = 'end'
+
+/** Short things Üki says when the visitor clicks him. English only (Russian is optional). */
+export const POKE_LINES: readonly ScriptLine[] = en.poke
+
+/** What Üki says about one animal when he stops at its case. English only. */
+export type CaseHook = { name: string; hook: string; source: string }
+
+export const CASE_HOOKS: Readonly<Record<string, CaseHook>> = en.cases
+
+/** Üki at a case: "This is the Turan tiger. He has been gone since 1948. Shall we listen?" */
+export function caseIntroLine(animalId: string): ScriptLine | null {
+  const entry = CASE_HOOKS[animalId]
+  if (!entry) return null
+  const text = en.caseIntro.replace('{name}', entry.name).replace('{hook}', entry.hook)
+  return { id: `case-${animalId}`, text, source: entry.source }
+}
+
+/** The finale's lines and buttons. English only. */
+export const FINALE = en.finale
+
+/** Hall buttons. English only. */
+export const HALL_UI = en.ui

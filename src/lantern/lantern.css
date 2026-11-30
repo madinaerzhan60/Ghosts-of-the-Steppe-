@@ -1,0 +1,130 @@
+/* The lantern interaction: the case button and the progress bar. Colors come from the palette variables. */
+
+.hall-button {
+  position: fixed;
+  left: 50%;
+  bottom: max(16vh, 118px);
+  transform: translateX(-50%);
+  z-index: 20;
+  min-height: 46px;
+  padding: 0 24px;
+  font-family: 'Golos Text', system-ui, sans-serif;
+  font-size: 15px;
+  color: var(--color-lamp);
+  background: color-mix(in srgb, var(--color-background) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-ghost) 70%, transparent);
+  border-radius: 23px;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--color-ghost) 30%, transparent);
+  cursor: pointer;
+  transition: box-shadow 0.8s ease, border-color 0.8s ease;
+  animation: hall-fade-in 1.2s ease 0.6s both;
+}
+
+.hall-button:hover,
+.hall-button:focus-visible {
+  border-color: var(--color-lamp);
+  box-shadow: 0 0 32px color-mix(in srgb, var(--color-ghost) 50%, transparent);
+}
+
+.hall-button:focus-visible {
+  outline: 2px solid var(--color-uki);
+  outline-offset: 3px;
+}
+
+@keyframes hall-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---------- progress: "1 of 4 remembered" + four lanterns ---------- */
+
+.progress-hud {
+  position: fixed;
+  top: max(2vh, 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 14px;
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--color-fog);
+  background: color-mix(in srgb, var(--color-background) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-fog) 30%, transparent);
+  border-radius: 18px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.6s ease;
+}
+
+.progress-hud.is-visible {
+  opacity: 0.85;
+}
+
+.progress-hud__lanterns {
+  display: flex;
+  gap: 8px;
+}
+
+.progress-hud__lantern {
+  color: var(--color-stone);
+  transition: color 0.8s ease, filter 0.8s ease;
+}
+
+.progress-hud__glass {
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 0.8;
+  transition: fill 0.8s ease;
+}
+
+.progress-hud__lantern.is-lit {
+  color: var(--color-lamp);
+  filter: drop-shadow(0 0 4px var(--animal));
+}
+
+.progress-hud__lantern.is-lit .progress-hud__glass {
+  fill: var(--animal);
+  stroke: var(--animal);
+}
+
+@media (max-width: 640px) {
+  .progress-hud {
+    /* leaves room for the sound button in the corner */
+    max-width: calc(100vw - 140px);
+    gap: 8px;
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hall-button {
+    animation-duration: 0.01s;
+    animation-delay: 0s;
+  }
+  .progress-hud {
+    transition-duration: 0.01s;
+  }
+}
+
+/* Phones: the case button shares the bottom row with Next / Back (left side), subtitles stack above both. */
+@media (max-width: 640px) {
+  .hall-button {
+    left: max(2vw, 14px);
+    bottom: max(4vh, 18px);
+    transform: none;
+    max-width: calc(100vw - max(2vw, 14px) * 3 - 170px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 16px;
+  }
+}

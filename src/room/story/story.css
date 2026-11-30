@@ -1,0 +1,581 @@
+/* The illustrated scenes of the snow leopard story. Colors come from the shared palette variables. */
+
+.story {
+  position: fixed;
+  inset: 0;
+  z-index: 50; /* above the hall and its interface, like the old 3D room */
+  background: var(--color-background);
+  animation: story-in 2s ease both;
+}
+
+@keyframes story-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.story__canvas,
+.story__particles,
+.story__tint,
+.story__vignette,
+.story__shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.story__canvas {
+  display: block;
+}
+
+/* Soft vignette on every scene; harmful (A) scenes get a darker one and a colder tint. */
+.story__vignette {
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    transparent 55%,
+    color-mix(in srgb, var(--color-background) 45%, transparent) 100%
+  );
+  transition: opacity 1.2s ease;
+}
+
+.story.is-bad .story__vignette {
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    transparent 38%,
+    color-mix(in srgb, var(--color-background) 80%, transparent) 100%
+  );
+}
+
+.story__tint {
+  background: var(--color-ridgeNear);
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.story.is-bad .story__tint {
+  opacity: 0.32;
+}
+
+/* The caption sits on a dark gradient over the bottom 35%: transparent at the top, deep indigo at the bottom. */
+.story__shade {
+  top: auto;
+  height: 35%;
+  background: linear-gradient(to bottom, transparent 0%, var(--color-storyShade) 100%);
+}
+
+/* Videos are plain <video> elements above the picture: object-fit: cover and nothing else.
+   The video has no transform, transition, animation, filter or will-change. Only the wrapper's opacity fades. */
+.story__videos {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: filter 1.2s ease, inset 1.2s ease;
+}
+
+.story-video {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.story-video.is-on {
+  opacity: 1;
+}
+
+.story-video video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- chapter title: cream letters, soft shadow, upper third, nothing behind them ---------- */
+
+.story .story-title {
+  position: absolute;
+  top: 12%;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-family: 'Forum', Georgia, serif;
+  font-size: clamp(40px, 6vw, 72px);
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  color: var(--color-cream);
+  text-shadow:
+    0 2px 14px color-mix(in srgb, var(--color-background) 60%, transparent),
+    0 0 3px color-mix(in srgb, var(--color-background) 45%, transparent);
+  pointer-events: none;
+}
+
+/* ---------- caption: a storybook line at the bottom ---------- */
+
+.story .room-line {
+  min-height: 5.2em;
+}
+
+.story .room-line__beat {
+  max-width: 34ch;
+  font-family: 'Forum', Georgia, serif;
+  font-size: clamp(20px, 2.2vw, 30px);
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--color-cream);
+  text-shadow:
+    0 2px 5px var(--color-storyShade),
+    0 0 18px var(--color-storyShade),
+    0 0 42px var(--color-storyShade);
+}
+
+.story .room-line__row {
+  margin: 0 0 0.2em;
+  color: var(--color-cream);
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.story .room-line__who {
+  color: var(--color-cream);
+  opacity: 0.7;
+}
+
+/* ---------- decision cards: paper, warm; 15% smaller and lower on the screen ---------- */
+
+.story .room-ui {
+  padding-bottom: max(1.4vh, 10px);
+  gap: 10px;
+}
+
+.story .room-decision {
+  width: min(44.2rem, 100%); /* 52rem x 0.85 */
+  gap: 10px;
+}
+
+.story .room-cards {
+  gap: 14px;
+}
+
+.story .room-decision__prompt {
+  color: var(--color-lamp);
+  text-shadow:
+    0 1px 3px var(--color-background),
+    0 0 18px var(--color-background);
+}
+
+.story .room-decision__season {
+  color: var(--color-ghost);
+  text-shadow:
+    0 1px 3px var(--color-background),
+    0 0 10px var(--color-background);
+}
+
+.story .room-card {
+  color: var(--color-background);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-lamp) 96%, white) 0%, var(--color-lamp) 100%);
+  border: 1px solid color-mix(in srgb, var(--color-ghost) 70%, var(--color-background));
+  border-radius: 6px;
+  box-shadow:
+    0 6px 22px color-mix(in srgb, var(--color-background) 70%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--color-lamp) 25%, transparent),
+    inset 0 0 22px color-mix(in srgb, var(--color-ghost) 22%, transparent);
+  backdrop-filter: none;
+  font-family: 'Forum', Georgia, serif;
+  min-height: 95px; /* 112 x 0.85 */
+  padding: 15px 17px; /* 18 20 x 0.85 */
+  gap: 5px;
+}
+
+.story .room-card:hover,
+.story .room-card:focus-visible {
+  background: var(--color-lamp);
+  border-color: var(--color-ghost);
+  box-shadow:
+    0 8px 28px color-mix(in srgb, var(--color-background) 75%, transparent),
+    0 0 26px color-mix(in srgb, var(--color-ghost) 55%, transparent),
+    inset 0 0 26px color-mix(in srgb, var(--color-ghost) 30%, transparent);
+}
+
+.story .room-card__key {
+  color: color-mix(in srgb, var(--color-background) 65%, var(--color-lamp));
+}
+
+.story .room-card__title {
+  font-size: clamp(16px, 1.8vw, 19.5px); /* x 0.85 */
+}
+
+.story .room-decision__prompt {
+  font-size: clamp(21px, 2.9vw, 32px); /* x 0.85 */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story {
+    animation-duration: 0.01s;
+  }
+  .story__vignette,
+  .story__tint {
+    transition-duration: 0.01s;
+  }
+}
+
+/* ---------- animal stories ---------- */
+
+.story.is-blurred .story__canvas {
+  filter: blur(16px) brightness(0.6);
+  transform: scale(1.04); /* hides the soft edge of the blur */
+  transition: filter 1.2s ease;
+}
+
+.story.is-blurred .story__videos {
+  inset: -24px; /* hides the soft edge of the blur, without any transform */
+  filter: blur(16px) brightness(0.6);
+}
+
+.story__canvas {
+  transition: filter 1.2s ease;
+}
+
+.story-skiplink {
+  position: fixed;
+  right: max(2vw, 16px);
+  bottom: max(3vh, 18px);
+  padding: 8px 4px;
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--color-lamp);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  opacity: 0.75;
+  cursor: pointer;
+  text-shadow: 0 0 8px var(--color-background);
+}
+
+.story-skiplink:hover,
+.story-skiplink:focus-visible {
+  opacity: 1;
+}
+
+.story-skiplink:focus-visible {
+  outline: 2px solid var(--color-uki);
+  outline-offset: 3px;
+}
+
+/* The facts card: paper, warm, centred over the blurred scene. */
+.story-facts {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(38rem, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 26px 28px;
+  color: var(--color-background);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-lamp) 96%, white), var(--color-lamp));
+  border: 1px solid color-mix(in srgb, var(--color-ghost) 70%, var(--color-background));
+  border-radius: 6px;
+  box-shadow:
+    0 12px 40px color-mix(in srgb, var(--color-background) 80%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--color-lamp) 25%, transparent),
+    inset 0 0 28px color-mix(in srgb, var(--color-ghost) 22%, transparent);
+  animation: story-in 1.4s ease both;
+  pointer-events: auto;
+}
+
+.story-facts__title {
+  margin: 0;
+  font-family: 'Forum', Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(28px, 4vw, 40px);
+  line-height: 1.1;
+}
+
+.story-facts__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 14px;
+}
+
+.story-facts__list li {
+  display: grid;
+  grid-template-columns: 4.2rem 1fr;
+  column-gap: 12px;
+  row-gap: 2px;
+  font-family: 'Golos Text', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.story-facts__year {
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 14px;
+  padding-top: 1px;
+}
+
+.story-facts__sources {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.story-facts a {
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 12px;
+  color: var(--color-background);
+  text-underline-offset: 3px;
+}
+
+.story-facts__scene-sources {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  font-family: 'Golos Text', system-ui, sans-serif;
+  font-size: 13px;
+}
+
+.story-facts__fund {
+  margin: 0;
+  font-family: 'Golos Text', system-ui, sans-serif;
+  font-size: 14px;
+}
+
+.story-facts .room-button {
+  color: var(--color-lamp);
+  background: var(--color-background);
+  border-color: var(--color-background);
+  align-self: flex-end;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story.is-blurred .story__canvas,
+  .story__canvas {
+    transition-duration: 0.01s;
+  }
+  .story-facts {
+    animation-duration: 0.01s;
+  }
+}
+
+/* ---------- the small map, the sound switch, and the "Did you know?" card ---------- */
+
+.story-map {
+  position: absolute;
+  top: max(2.2vh, 14px);
+  left: max(2vw, 16px);
+  width: clamp(104px, 14vw, 180px);
+  margin: 0;
+  pointer-events: none;
+  animation: story-fade-in 2.4s ease 0.8s both;
+}
+
+.story-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.story-map__land {
+  fill: color-mix(in srgb, var(--color-ridgeNear) 70%, transparent);
+  stroke: var(--color-cream);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+/* A second, lighter pass of the pencil, a little off the first. */
+.story-map__pencil {
+  fill: none;
+  stroke: var(--color-cream);
+  stroke-width: 0.8;
+  stroke-dasharray: 7 3 2 3;
+  opacity: 0.5;
+}
+
+.story-map__halo {
+  fill: var(--glow);
+  opacity: 0.3;
+  animation: story-map-glow 4.8s ease-in-out infinite;
+}
+
+.story-map__dot {
+  fill: var(--glow);
+  filter: drop-shadow(0 0 4px var(--glow));
+}
+
+.story-map figcaption {
+  margin-top: 4px;
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--color-cream);
+  text-shadow: 0 1px 4px var(--color-storyShade), 0 0 12px var(--color-storyShade);
+}
+
+@keyframes story-map-glow {
+  0%,
+  100% {
+    opacity: 0.18;
+  }
+  50% {
+    opacity: 0.42;
+  }
+}
+
+@keyframes story-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.story-sound {
+  position: absolute;
+  z-index: 80;
+  top: max(2.2vh, 14px);
+  right: max(2vw, 16px);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--color-cream);
+  background: color-mix(in srgb, var(--color-background) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-cream) 35%, transparent);
+  border-radius: 999px;
+  cursor: pointer;
+  opacity: 0.85;
+  transition: opacity 0.4s ease, border-color 0.4s ease;
+}
+
+.story-sound:hover,
+.story-sound:focus-visible {
+  opacity: 1;
+}
+
+.story-sound:focus-visible {
+  outline: 2px solid var(--color-uki);
+  outline-offset: 3px;
+}
+
+.story-sound.is-on {
+  border-color: var(--color-ghost);
+}
+
+.story-know {
+  position: absolute;
+  right: max(2vw, 16px);
+  top: 24%;
+  width: min(21rem, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 14px 16px 12px;
+  color: var(--color-cream);
+  background: color-mix(in srgb, var(--color-background) 84%, transparent);
+  border: 1px solid color-mix(in srgb, var(--animal, var(--color-ghost)) 65%, transparent);
+  border-radius: 8px;
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--color-background) 70%, transparent);
+  animation: story-know-in 1.4s ease both; /* the delay is set on the element */
+}
+
+.story-know p {
+  margin: 0;
+}
+
+.story-know__title {
+  margin-bottom: 6px;
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--animal, var(--color-ghost));
+}
+
+.story-know__text {
+  font-family: 'Golos Text', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.story-know__year {
+  font-family: 'PT Mono', ui-monospace, monospace;
+  color: var(--animal, var(--color-ghost));
+}
+
+.story-know__source {
+  display: inline-block;
+  margin-top: 8px;
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 12px;
+  color: var(--color-uki);
+  text-underline-offset: 3px;
+}
+
+@keyframes story-know-in {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes story-know-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .story-know {
+    top: 14%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-map {
+    animation-duration: 0.01s;
+    animation-delay: 0s;
+  }
+  .story-map__halo {
+    animation: none;
+  }
+  .story-know {
+    animation-name: story-know-fade;
+    animation-duration: 0.4s;
+  }
+  .story-video,
+  .story__videos,
+  .story-sound {
+    transition-duration: 0.01s;
+  }
+}

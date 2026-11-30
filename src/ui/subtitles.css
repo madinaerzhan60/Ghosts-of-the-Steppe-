@@ -63,10 +63,68 @@
   }
 }
 
+/* Üki's opening lines: the same storybook look as the story captions (Forum, cream, centered). */
+.subtitles--storybook::before {
+  content: '';
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 35%;
+  z-index: -1;
+  background: linear-gradient(to bottom, transparent 0%, var(--color-storyShade) 100%);
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+
+.subtitles--storybook:has(.is-visible)::before {
+  opacity: 1;
+}
+
+.subtitles--storybook .subtitles__line {
+  max-width: 32ch;
+  font-family: 'Forum', Georgia, serif;
+  font-size: clamp(20px, 2.2vw, 30px);
+  line-height: 1.4;
+  text-wrap: balance;
+  color: var(--color-cream);
+  text-shadow:
+    0 2px 5px var(--color-storyShade),
+    0 0 18px var(--color-storyShade),
+    0 0 42px var(--color-storyShade);
+  transition: opacity 1.4s ease;
+}
+
+/* Each new line fades in softly (the fade-out is the opacity transition above). */
+.subtitles--storybook .subtitles__line.is-visible {
+  animation: subtitles-line-in 1.4s ease backwards;
+}
+
+@keyframes subtitles-line-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Phones: the Next button sits bottom-right, so the subtitles stack above it, not under it. */
+@media (max-width: 640px) {
+  .subtitles {
+    bottom: calc(max(4vh, 18px) + 44px + 14px);
+    padding: 0 16px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .subtitles__line,
-  .subtitles__ch {
+  .subtitles__ch,
+  .subtitles--storybook::before {
     transition-duration: 0.01s;
+  }
+  .subtitles--storybook .subtitles__line.is-visible {
+    animation-duration: 0.01s;
   }
   .subtitles__more.is-on {
     animation: none;

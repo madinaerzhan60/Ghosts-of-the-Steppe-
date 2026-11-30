@@ -1,0 +1,46 @@
+.enter-button {
+  position: fixed;
+  left: 50%;
+  bottom: max(12vh, 80px);
+  transform: translateX(-50%);
+  z-index: 20;
+  min-height: 48px;
+  padding: 0 34px;
+  font-family: 'Forum', Georgia, serif;
+  font-size: 22px;
+  letter-spacing: 0.1em;
+  color: var(--color-lamp);
+  background: color-mix(in srgb, var(--color-background) 65%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-ghost) 70%, transparent);
+  border-radius: 24px;
+  box-shadow: 0 0 26px color-mix(in srgb, var(--color-ghost) 35%, transparent);
+  cursor: pointer;
+  animation: enter-button-in 1.6s ease both;
+  transition: box-shadow 0.8s ease, border-color 0.8s ease;
+}
+
+.enter-button:hover,
+.enter-button:focus-visible {
+  border-color: var(--color-ghost);
+  box-shadow: 0 0 38px color-mix(in srgb, var(--color-ghost) 55%, transparent);
+}
+
+.enter-button:focus-visible {
+  outline: 2px solid var(--color-uki);
+  outline-offset: 4px;
+}
+
+@keyframes enter-button-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter-button {
+    animation-duration: 0.01s;
+  }
+}

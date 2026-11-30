@@ -1,163 +1,187 @@
-import { useFrame } from '@react-three/fiber'
-import { useCallback, useRef, useState } from 'react'
-import { MathUtils, QuadraticBezierCurve3, Vector3, type Group } from 'three'
-import { UKI_DOOR, UKI_OUTSIDE_SCALE, UKI_PERCH, UKI_WELCOME } from '../opening/openingLayout'
-import { getStage, openingLive, stageAtLeast } from '../opening/openingStore'
-import { CASES, CORRIDOR } from '../scene/layout'
-import { SPOT, type GuideSpot } from './guideSpots'
-import { UkiOwl } from './UkiOwl'
-import { UkiTrail } from './UkiTrail'
-
+import { useEffect, useRef, type KeyboardEvent, type MouseEvent } from 'react'
+import { litCount } from '../lantern/lanternStore'
+import { getStage, openingLive, stageAtLeast, useStage } from '../opening/openingStore'
+import { CASES } from '../scene/layout'
+import { caseHover } from '../scene/caseHover'
+import { nearestCase } from '../scene/nearestCase'
+import { screenLayout } from '../ui/screenLayout'
+import type { Vec } from './motion/flight'
+import { SPOT, spotForCamera, type GuideSpot } from './guideSpots'
+import { createAnimator, goTo, isSettled, poke, smile, stepAnimator, type Animator } from './ukiAnimator'
+import { UkiArt } from './UkiArt'
+import { baseScale, enterFrom, planTarget, type Side } from './ukiLayout'
+import { applyPose, collectRig, sizeRig, type Rig } from './ukiRig'
+import './uki.css'
 
 type Props = {
+  /** Üki is speaking (a subtitle line is up): he nods a little. */
   speaking: boolean
-  audio?: HTMLAudioElement | null
-  /** Called when Üki has appeared, and every time it lands at a new spot. */
-  onArrive?: (spot: GuideSpot) => void
-  wingsOpen?: boolean
-  pulseKey?: string
+  /** The overlay (decision room, story) covers the hall: stop animating. */
+  paused: boolean
+  /** Called when Üki has settled at a new spot. */
+  onArrive: (spot: GuideSpot) => void
+  /** The visitor clicked Üki (he does his happy flap by himself). */
+  onPoke: () => void
 }
 
-/** Seconds after the eyes start to open before Üki glides down to the visitor. */
-const DESCEND_AFTER = 2.2
+/** A case closer than this (metres) counts as "the one the visitor looks at". */
+const LOOK_RANGE = 4.5
 
-const INTRO = new Vector3(0.45, 1.95, -3.6)
-const END = new Vector3(0, 2.0, -CORRIDOR.length + 3.5)
-
-/** Hover spot beside a case: a little toward the aisle, above eye level, in front of the glass. */
-function spotPosition(spot: GuideSpot, out: Vector3): Vector3 {
-  if (spot === SPOT.welcome) return out.copy(UKI_WELCOME)
-  if (spot === SPOT.perch) return out.copy(UKI_PERCH)
-  if (spot === SPOT.door) return out.copy(UKI_DOOR)
-  if (spot < 0) return out.copy(INTRO)
-  const c = CASES[spot]
-  if (!c) return out.copy(END)
-  return out.set(c.x * 0.15, 1.95, c.z + 1.4)
+/** Üki, the guide owl: a live, code-drawn 2D character on top of the 3D scene. */
+export function UkiGuide(props: Props) {
+  const stage = useStage()
+  if (!stageAtLeast(stage, 'arrive')) return null
+  return <UkiStage {...props} />
 }
 
-/** Where Üki should be: follows the opening, then the first case still ahead of the camera. */
-function desiredSpot(cameraZ: number, sinceMount: number): GuideSpot {
-  const stage = getStage()
-  // Eyes open above the doors; then Üki glides down, gathering, to meet the visitor.
-  if (!stageAtLeast(stage, 'fly')) return sinceMount < DESCEND_AFTER ? SPOT.perch : SPOT.welcome
-  // Üki slips in while the doors are still opening, ahead of the visitor
-  // (who can walk on once they are 60% open).
-  if (!stageAtLeast(stage, 'open')) return SPOT.door
-  if (!stageAtLeast(stage, 'enter') && openingLive.doorOpen < 0.3) return SPOT.door
-  if (cameraZ > -1.6) return SPOT.inside
-  const i = CASES.findIndex((c) => c.z < cameraZ - 1.0)
-  return i === -1 ? CASES.length : i
+function caseSide(id: string | null): Side {
+  const def = id ? CASES.find((c) => c.id === id) : undefined
+  return def ? def.side : 0
 }
 
-function dampAngle(current: number, target: number, lambda: number, dt: number) {
-  const d = MathUtils.euclideanModulo(target - current + Math.PI, Math.PI * 2) - Math.PI
-  return current + d * (1 - Math.exp(-lambda * dt))
-}
+function UkiStage(props: Props) {
+  const svgRef = useRef<SVGSVGElement>(null)
+  const live = useRef(props)
+  const anim = useRef<Animator | null>(null)
+  const rigRef = useRef<Rig | null>(null)
+  const pointer = useRef<{ x: number; y: number; touch: boolean } | null>(null)
+  const reduced = useRef(false)
 
-const tmp = new Vector3()
-const prev = new Vector3()
-
-/** Places Üki and flies it ahead of the visitor: from the museum doors, then case to case. */
-export function UkiGuide({ speaking, audio, onArrive, wingsOpen, pulseKey }: Props) {
-  const group = useRef<Group>(null)
-  const [flying, setFlying] = useState(false)
-  const nav = useRef({
-    placed: false,
-    mountedAt: 0,
-    appeared: false,
-    spot: SPOT.perch as GuideSpot,
-    arrived: null as GuideSpot | null, // last spot announced via onArrive
-    curve: null as QuadraticBezierCurve3 | null,
-    t0: 0,
-    duration: 1,
-    yaw: 0,
-    flying: false,
+  useEffect(() => {
+    live.current = props
   })
 
-  const handleAppeared = useCallback(() => {
-    nav.current.appeared = true
+  // Build the rig once and follow the pointer / reduced-motion setting.
+  useEffect(() => {
+    const svg = svgRef.current
+    if (!svg) return
+    rigRef.current = collectRig(svg)
+    const vp = { w: window.innerWidth, h: window.innerHeight }
+    const from = enterFrom(vp)
+    anim.current = createAnimator({ x: from.x, y: from.y, k: 1, alpha: 1 })
+
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    reduced.current = mq?.matches ?? false
+    const onMq = () => {
+      reduced.current = mq?.matches ?? false
+    }
+    mq?.addEventListener('change', onMq)
+
+    const onMove = (e: PointerEvent) => {
+      pointer.current = { x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch' }
+    }
+    window.addEventListener('pointermove', onMove, { passive: true })
+    window.addEventListener('pointerdown', onMove, { passive: true })
+    return () => {
+      mq?.removeEventListener('change', onMq)
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerdown', onMove)
+      rigRef.current = null
+      anim.current = null
+    }
   }, [])
 
-  useFrame((state, rawDelta) => {
-    const g = group.current
-    if (!g) return
-    const n = nav.current
-    const t = state.clock.elapsedTime
-    const delta = Math.min(rawDelta, 0.1)
-    const cam = state.camera.position
+  // The frame loop. Stops while the tab is hidden or an overlay covers the hall.
+  const { paused } = props
+  useEffect(() => {
+    if (paused) return
+    let raf = 0
+    let last = 0
+    let size = { w: -1, h: -1 }
+    let arrivedKey: string | null = null
+    let arrivedSpot: GuideSpot | null = null
+    /** How many lanterns are lit: when it grows, one has just been lit and Üki is happy. */
+    let lit = litCount()
 
-    // Place once (not via a JSX prop, which would reset the position on re-render).
-    if (!n.placed) {
-      n.placed = true
-      n.mountedAt = t
-      g.position.copy(UKI_PERCH)
-      g.scale.setScalar(UKI_OUTSIDE_SCALE)
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame)
+      const a = anim.current
+      const rig = rigRef.current
+      if (!a || !rig) return
+      const dt = last ? (now - last) / 1000 : 1 / 60
+      last = now
+
+      const nowLit = litCount()
+      if (nowLit > lit) smile(a)
+      lit = nowLit
+
+      const vp = { w: window.innerWidth, h: window.innerHeight }
+      const unit = baseScale(vp)
+      if (vp.w !== size.w || vp.h !== size.h) {
+        size = vp
+        sizeRig(rig, unit)
+      }
+
+      // What the visitor looks at: the case under the pointer, or the nearest one.
+      const stage = getStage()
+      const inHall = stage === 'hall'
+      const hoverSide = caseSide(caseHover.id)
+      const nearSide = nearestCase.distance < LOOK_RANGE ? caseSide(nearestCase.id) : 0
+      const side: Side = inHall ? (hoverSide || nearSide) : 0
+
+      const target = planTarget({ stage, doorOpen: openingLive.doorOpen, vp, subtitleTop: screenLayout.subtitleTop, side })
+      const isReduced = reduced.current
+      if (target) goTo(a, target, isReduced)
+
+      // Pupils follow the mouse; on touch they follow the case in front of the visitor.
+      const ptr = pointer.current
+      let look: Vec | null = null
+      if (side !== 0 && (!ptr || ptr.touch)) look = { x: vp.w * (side < 0 ? 0.2 : 0.8), y: vp.h * 0.5 }
+      else if (ptr) look = { x: ptr.x, y: ptr.y }
+
+      const pose = stepAnimator(a, dt, {
+        unit,
+        look,
+        attention: hoverSide,
+        speaking: live.current.speaking,
+        reduced: isReduced,
+      })
+      applyPose(rig, pose)
+
+      // Tell the story when he has settled somewhere.
+      if (isSettled(a) && a.target) {
+        const key = a.target.key
+        if (key === 'welcome' || key === 'door') {
+          if (arrivedKey !== key) {
+            arrivedKey = key
+            live.current.onArrive(key === 'welcome' ? SPOT.welcome : SPOT.door)
+          }
+        } else if (inHall) {
+          const spot = spotForCamera(openingLive.cameraZ, CASES.map((c) => c.z))
+          if (arrivedSpot !== spot) {
+            arrivedSpot = spot
+            live.current.onArrive(spot)
+          }
+        }
+      }
     }
 
-    const want = desiredSpot(cam.z, t - n.mountedAt)
-    openingLive.ukiWelcome = want === SPOT.welcome
-    if (want !== n.spot) {
-      n.spot = want
-      const from = g.position.clone()
-      const to = spotPosition(want, new Vector3())
-      // Smooth arc: rises a little and bows toward the middle of the aisle.
-      const ctrl = from.clone().add(to).multiplyScalar(0.5)
-      ctrl.y += 0.5
-      ctrl.x *= 0.4
-      // Through the doorway: stay well under the lintel.
-      if ((from.z > 0) !== (to.z > 0)) ctrl.y = Math.min(ctrl.y, 1.8)
-      // Down to the visitor: a slow, gliding descent, no climb first.
-      const welcome = want === SPOT.welcome
-      if (welcome) ctrl.y = from.y
-      n.curve = new QuadraticBezierCurve3(from, ctrl, to)
-      n.t0 = t
-      n.duration = welcome ? 3.2 : MathUtils.clamp(from.distanceTo(to) / 1.6, 1.4, 5)
+    const start = () => {
+      cancelAnimationFrame(raf)
+      last = 0
+      raf = requestAnimationFrame(frame)
     }
-
-    prev.copy(g.position)
-    let isFlying = false
-    if (n.curve) {
-      const p = MathUtils.clamp((t - n.t0) / Math.max(n.duration, 0.001), 0, 1)
-      n.curve.getPoint(MathUtils.smootherstep(p, 0, 1), g.position)
-      isFlying = p < 1
-      if (!isFlying) n.curve = null
+    const onVisibility = () => {
+      if (document.hidden) cancelAnimationFrame(raf)
+      else start()
     }
-
-    // Face the flight direction while flying, otherwise turn to the visitor.
-    tmp.subVectors(g.position, prev)
-    const moving = isFlying && tmp.x * tmp.x + tmp.z * tmp.z > 1e-8
-    const yawTarget = moving
-      ? Math.atan2(tmp.x, tmp.z)
-      : Math.atan2(cam.x - g.position.x, cam.z - g.position.z)
-    n.yaw = dampAngle(n.yaw, yawTarget, moving ? 4 : 2, delta)
-    g.rotation.y = n.yaw
-    const size = MathUtils.damp(g.scale.x, stageAtLeast(getStage(), 'enter') ? 1 : UKI_OUTSIDE_SCALE, 1.2, delta)
-    g.scale.setScalar(size)
-
-    if (isFlying !== n.flying) {
-      n.flying = isFlying
-      setFlying(isFlying)
+    document.addEventListener('visibilitychange', onVisibility)
+    if (!document.hidden) start()
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility)
+      cancelAnimationFrame(raf)
     }
+  }, [paused])
 
-    if (n.appeared && !isFlying && n.arrived !== n.spot) {
-      n.arrived = n.spot
-      onArrive?.(n.spot)
-    }
-  })
+  const handlePoke = (e: MouseEvent | KeyboardEvent) => {
+    e.stopPropagation()
+    if (anim.current) poke(anim.current)
+    live.current.onPoke()
+  }
 
   return (
-    <>
-      <group ref={group}>
-        <UkiOwl
-          speaking={speaking}
-          audio={audio}
-          flying={flying}
-          onAppeared={handleAppeared}
-          wingsOpen={wingsOpen}
-          pulseKey={pulseKey}
-        />
-      </group>
-      <UkiTrail source={group} flying={flying} />
-    </>
+    <div className="uki-layer">
+      <UkiArt svgRef={svgRef} onPoke={handlePoke} />
+    </div>
   )
 }

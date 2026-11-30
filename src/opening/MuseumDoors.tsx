@@ -5,11 +5,13 @@ import { playCreak } from '../audio/ambience'
 import { surfaces } from '../theme/surfaces'
 import { doorLeaf } from './archShapes'
 import { DOOR, FACADE } from './openingLayout'
-import { getStage, openingLive, stageAtLeast } from './openingStore'
+import { getStage, openingLive, requestEnter, stageAtLeast, useEntered, useStage } from './openingStore'
 
 const OPEN_ANGLE = 1.5 // ~86°, swung into the hall
 const DURATION = 4.8 // seconds: slow, by themselves
-const LEAF_W = DOOR.width / 2
+/** The doors stand slightly ajar: a thin gap in the middle where warm light shows. */
+const AJAR_GAP = 0.07
+const LEAF_W = DOOR.width / 2 - AJAR_GAP / 2
 const LEAF_D = 0.08
 /** Gap under the leaves: lets the warm line of light show beneath the doors. */
 const SILL_GAP = 0.04
@@ -19,12 +21,16 @@ export function MuseumDoors() {
   const left = useRef<Group>(null)
   const right = useRef<Group>(null)
   const anim = useRef({ start: -1 })
+  const stage = useStage()
+  const entered = useEntered()
+  /** The open doorway is a second way in (besides the Enter button), once the doors are open. */
+  const hotspot = stage === 'enter' && !entered
 
   const leaves = useMemo(
     () => ({
-      // Leaves overlap a hair in the middle: no bright seam of hall light between them.
-      left: doorLeaf(LEAF_W + 0.004, DOOR.height - SILL_GAP - 0.01, 1),
-      right: doorLeaf(LEAF_W + 0.004, DOOR.height - SILL_GAP - 0.01, -1),
+      // Each leaf is a little narrower than half the opening: the gap shows the warm light inside.
+      left: doorLeaf(LEAF_W, DOOR.height - SILL_GAP - 0.01, 1),
+      right: doorLeaf(LEAF_W, DOOR.height - SILL_GAP - 0.01, -1),
     }),
     [],
   )
@@ -48,6 +54,21 @@ export function MuseumDoors() {
   // (the right leaf sits 1 mm deeper so the overlapping edges never z-fight)
   return (
     <group>
+      {hotspot && (
+        <mesh
+          position={[0, DOOR.height / 2, FACADE.depth / 2 + 0.3]}
+          onClick={(e) => {
+            e.stopPropagation()
+            document.body.style.cursor = ''
+            requestEnter()
+          }}
+          onPointerOver={() => (document.body.style.cursor = 'pointer')}
+          onPointerOut={() => (document.body.style.cursor = '')}
+        >
+          <planeGeometry args={[DOOR.width, DOOR.height]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+        </mesh>
+      )}
       {[
         { ref: left, x: -DOOR.width / 2, dir: 1 as const, shape: leaves.left },
         { ref: right, x: DOOR.width / 2, dir: -1 as const, shape: leaves.right },
