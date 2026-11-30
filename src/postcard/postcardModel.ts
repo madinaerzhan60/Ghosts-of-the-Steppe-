@@ -6,6 +6,7 @@ import type { Animal } from '../content/types.ts'
 import type { Epilogue } from '../room/decisions.ts'
 import { CASES } from '../scene/layout.ts'
 import { sanitizeName } from '../name/visitorName.ts'
+import { TRAP_PHOTO } from '../room/story/storyScenes.ts'
 
 const P = script.postcard
 
@@ -28,11 +29,16 @@ export function salutation(name: string): string {
   return clean ? P.dear.replace('{name}', clean) : P.dearNoName
 }
 
-export type Letter = { salutation: string; paragraphs: string[] }
+export type Letter = {
+  salutation: string
+  paragraphs: string[]
+  /** The line under the cub's letter, the same for every ending. */
+  hope: string
+}
 
 /** The cub's letter for the leopard's ending. */
 export function letterFor(ending: Epilogue, name: string): Letter {
-  return { salutation: salutation(name), paragraphs: [...P.letters[ending]] }
+  return { salutation: salutation(name), paragraphs: [...P.letters[ending]], hope: P.hope }
 }
 
 export type StampId = 'tiger' | 'leopard' | 'saiga' | 'seal'
@@ -99,6 +105,10 @@ export type PostcardData = {
   stamps: StampState[]
   footer: string
   url: string
+  /** The small line at the bottom of the front. */
+  frontNote: string
+  /** The camera trap photo, when the visitor set the trap in the leopard's autumn (null = not taken). */
+  trapPhoto: string | null
 }
 
 export function postcardData(input: {
@@ -108,6 +118,8 @@ export function postcardData(input: {
   animals: readonly Pick<Animal, 'id' | 'color'>[]
   date: Date
   location?: { host: string }
+  /** Did the visitor set the camera trap? */
+  trapPhoto?: boolean
 }): PostcardData {
   const name = sanitizeName(input.name)
   return {
@@ -118,6 +130,8 @@ export function postcardData(input: {
     stamps: stampStates(input.litCaseIds, input.animals),
     footer: footerText(input.date),
     url: siteUrl(input.location),
+    frontNote: P.frontNote,
+    trapPhoto: input.trapPhoto ? TRAP_PHOTO : null,
   }
 }
 

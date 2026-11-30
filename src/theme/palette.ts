@@ -27,4 +27,8 @@ export const palette = {
   grassTeal: '#3f8f8f',
   grassSage: '#6d8f9c',
   grassViolet: '#6a5a9e',
+  // The warm night museum (requested explicitly): dark wood, gold/brass trim and the velvet curtain.
+  wood: '#3b2619', // wainscot panels: dark walnut, never black
+  gold: '#c9a250', // picture frames, the wainscot trim line and the brass plaques
+  velvet: '#5c1626', // heavy dark-red velvet over the finale window
 } as const

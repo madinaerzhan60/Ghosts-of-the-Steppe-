@@ -7,6 +7,14 @@
     "en": "They sleep in stone. Only you can wake them.",
     "ru": "Они спят в камне. Только ты можешь их разбудить."
   },
+  "hallHint": {
+    "en": "Scroll or press → to walk",
+    "ru": "Прокрути или нажми → , чтобы идти"
+  },
+  "hallHintTouch": {
+    "en": "Swipe up to walk",
+    "ru": "Проведи вверх, чтобы идти"
+  },
   "hint": {
     "en": "scroll to walk",
     "ru": "прокрути, чтобы идти"

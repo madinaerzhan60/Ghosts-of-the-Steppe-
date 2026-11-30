@@ -9,15 +9,13 @@ import { SoundToggle } from './SoundToggle'
 import { StoryMap } from './StoryMap'
 import { StoryVideo } from './StoryVideo'
 import { keepOnly, loadScene } from './storyAssets'
+import { firstLayer, pushScene, settleScene } from './sceneStack'
 import { StoryLayer } from './StoryLayer'
 import { KIND_BY_SEASON, MAX_PARTICLES } from './particles'
 import { MAX_DPR } from './storyMotion'
 import { StoryParticles } from './StoryParticles'
 import type { Story } from './storyScenes'
 import './story.css'
-
-type Layer = { id: string; key: number }
-type Stack = { shown: string; layers: Layer[]; count: number }
 
 /**
  * The stories as full-screen illustrated scenes: a WebGL plane per picture (breathing 1.0 -> 1.03),
@@ -31,18 +29,15 @@ export function StoryScene({ story, blurred = false, children }: { story: Story;
   const particles = story.particles !== undefined ? story.particles : season ? KIND_BY_SEASON[season] : null
 
   // A new scene goes on top of the stack and fades in; the ones below stay until it has.
-  const [stack, setStack] = useState<Stack>({ shown: id, layers: [{ id, key: 0 }], count: 0 })
-  if (stack.shown !== id) {
-    const count = stack.count + 1
-    setStack({ shown: id, layers: [...stack.layers.slice(-2), { id, key: count }], count })
-  }
-  const settle = useCallback((key: number) => {
-    setStack((s) => (s.layers[0]?.key === key ? s : { ...s, layers: s.layers.filter((l) => l.key >= key) }))
-  }, [])
+  // Layers (and their <video>) are keyed by scene id: nothing remounts while the scene stays.
+  const [layers, setLayers] = useState(() => firstLayer(id))
+  const stacked = pushScene(layers, id)
+  if (stacked !== layers) setLayers(stacked)
+  const settle = useCallback((sceneId: string) => setLayers((s) => settleScene(s, sceneId)), [])
 
   // Keep the scenes on screen and the next ones; let go of the rest. Warm up the next ones.
-  const layerCount = stack.layers.length
-  const wanted = [...stack.layers.map((l) => l.id), ...next].join('|')
+  const layerCount = stacked.length
+  const wanted = [...stacked.map((l) => l.id), ...next].join('|')
   useEffect(() => {
     const ids = wanted.split('|').filter(Boolean)
     keepOnly(new Set(ids))
@@ -66,13 +61,13 @@ export function StoryScene({ story, blurred = false, children }: { story: Story;
         gl={{ antialias: false, powerPreference: 'high-performance' }}
         className="story__canvas"
       >
-        {stack.layers.map((layer, i) => (
-          <StoryLayer key={layer.key} id={layer.id} instant={i === 0 && layer.key === 0} onSettled={() => settle(layer.key)} />
+        {stacked.map((layer) => (
+          <StoryLayer key={layer.id} id={layer.id} instant={layer.instant} onSettled={() => settle(layer.id)} />
         ))}
       </Canvas>
       <div className="story__videos">
-        {stack.layers.map((layer, i) => (
-          <StoryVideo key={layer.key} id={layer.id} top={i === stack.layers.length - 1} />
+        {stacked.map((layer, i) => (
+          <StoryVideo key={layer.id} id={layer.id} top={i === stacked.length - 1} />
         ))}
       </div>
       <div className="story__tint" />

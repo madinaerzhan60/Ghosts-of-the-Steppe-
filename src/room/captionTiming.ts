@@ -14,6 +14,19 @@ export function wordsOf(line: string): string[] {
   return line.split(/\s+/).filter(Boolean)
 }
 
+/**
+ * The words of a quoted line, with the quotation marks attached to the words themselves: the opening
+ * quote to the first word, the closing quote to the last (both on a one-word line). They then fade in
+ * with those words, instead of showing before the line starts.
+ */
+export function quotedWords(line: string): string[] {
+  const words = wordsOf(line)
+  if (words.length === 0) return []
+  words[0] = `\u201c${words[0]}`
+  words[words.length - 1] = `${words[words.length - 1]}\u201d`
+  return words
+}
+
 /** Seconds after the beat starts when line `index` begins. */
 export function lineStart(lines: readonly string[], index: number): number {
   let t = 0

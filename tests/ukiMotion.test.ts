@@ -274,7 +274,7 @@ test("lantern: pivot pushed to the right makes it lag to the left, and it settle
 // ---- layout and behaviour helpers ----
 
 test("welcome: Üki is centred, at most 22% of the screen height, above the subtitles", () => {
-  const t = planTarget({ stage: "speak", doorOpen: 0, vp: VP, subtitleTop: 0.82, side: 0 })!;
+  const t = planTarget({ stage: "speak", doorOpen: 0, vp: VP, subtitleTop: 0.82, hall: null })!;
   assert.equal(t.key, "welcome");
   assert.equal(t.x, VP.w / 2);
   const h = OWL_H * baseScale(VP) * t.k;
@@ -284,7 +284,7 @@ test("welcome: Üki is centred, at most 22% of the screen height, above the subt
 
 test("opening order: nothing before the doors, welcome, door, doorway, then the hall", () => {
   const key = (stage: Parameters<typeof planTarget>[0]["stage"], doorOpen = 0) =>
-    planTarget({ stage, doorOpen, vp: VP, subtitleTop: 0.82, side: 0 })?.key ?? null;
+    planTarget({ stage, doorOpen, vp: VP, subtitleTop: 0.82, hall: null })?.key ?? null;
   assert.equal(key("title"), null);
   assert.equal(key("walk"), null);
   assert.equal(key("arrive"), "welcome");
@@ -294,25 +294,37 @@ test("opening order: nothing before the doors, welcome, door, doorway, then the 
   assert.equal(key("open", 0.4), "doorway"); // flies through the doors first
   assert.equal(key("enter"), "doorway");
   assert.equal(key("hall"), "hall");
-  assert.equal(planTarget({ stage: "open", doorOpen: 0.5, vp: VP, subtitleTop: 0.82, side: 0 })!.alpha, 0);
+  assert.equal(planTarget({ stage: "open", doorOpen: 0.5, vp: VP, subtitleTop: 0.82, hall: null })!.alpha, 0);
 });
 
-test("hall: bottom-left, beside the subtitles, and a little toward the case that is looked at", () => {
-  const home = hallTarget(VP, 0);
-  assert.ok(home.x < VP.w * 0.25);
-  assert.ok(home.y > VP.h * 0.6);
-  const right = hallTarget(VP, 1);
-  const left = hallTarget(VP, -1);
-  assert.ok(right.x > home.x && right.x < VP.w * 0.78, "moves toward the right case, not all the way");
-  assert.ok(left.key !== right.key && right.key !== home.key);
-  assert.ok(right.y < home.y, "rises a little");
+/** A case on the screen: centre, half size and floor line (CSS px). */
+const caseAt = (x: number, y = 430, halfW = 90, halfH = 110) => ({ x, y, halfW, halfH, floorY: y + halfH + 40 });
+
+test("hall: beside the case in front, at mid height, never over it", () => {
+  const left = hallTarget(VP, "case-1", caseAt(330), 0.82);
+  const right = hallTarget(VP, "case-2", caseAt(960), 0.82);
+  assert.ok(left.x > 330 + 90, "a case on the left: he is to its right");
+  assert.ok(right.x < 960 - 90, "a case on the right: he is to its left");
+  for (const t of [left, right]) {
+    assert.ok(t.y > VP.h * 0.2 && t.y < VP.h * 0.72, "about mid height");
+    assert.equal(t.alpha, 1);
+  }
+  assert.notEqual(left.key, right.key, "another case: he flies over");
+  assert.equal(hallTarget(VP, "case-1", caseAt(330), 0.82).key, left.key, "the same case: he stays");
 });
 
 test("hall on a narrow screen: above the subtitles, still on screen", () => {
   const phone = { w: 390, h: 800 };
-  const home = hallTarget(phone, 0);
-  assert.ok(home.x > 0 && home.x < phone.w);
-  assert.ok(home.y < phone.h * 0.8);
+  const t = hallTarget(phone, "case-1", caseAt(110, 430, 60, 90), 0.82);
+  assert.ok(t.x > 0 && t.x < phone.w);
+  const s = baseScale(phone) * t.k;
+  assert.ok(t.y + (OWL_H * s) / 2 <= 0.82 * phone.h, "his lantern stays above the subtitles");
+});
+
+test("hall: with no case in front (the far end) he hovers at the left, mid height", () => {
+  const t = hallTarget(VP, null, null, 0.82);
+  assert.equal(t.key, "hall");
+  assert.ok(t.x < VP.w * 0.3);
 });
 
 test("hall spot follows the camera: inside, then each case ahead, then the far doorway", () => {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { lineStart, WORD_STEP_SECONDS, wordsOf } from './captionTiming'
+import { lineStart, quotedWords, WORD_STEP_SECONDS } from './captionTiming'
 
 type Props = {
   /** The lines of the current beat, or null when nobody is speaking. */
@@ -35,10 +35,9 @@ export function LeopardLine({ lines, speaker, tone = 'leopard' }: Props) {
             <div key={key ?? shown.join('|')}>
               {shown.map((text, i) => {
                 const start = lineStart(shown, i)
-                const words = wordsOf(text)
+                const words = quotedWords(text)
                 return (
                   <p key={i} className="room-line__row">
-                    {'“'}
                     {words.map((word, w) => (
                       <span key={w}>
                         <span className="room-line__word" style={{ animationDelay: `${start + w * WORD_STEP_SECONDS}s` }}>
@@ -47,7 +46,6 @@ export function LeopardLine({ lines, speaker, tone = 'leopard' }: Props) {
                         {w < words.length - 1 ? ' ' : ''}
                       </span>
                     ))}
-                    {'”'}
                   </p>
                 )
               })}

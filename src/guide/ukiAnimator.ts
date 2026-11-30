@@ -53,6 +53,8 @@ export type Animator = {
   happy: number
   /** Seconds left of the happy ^ ^ eyes (0.6 s after a click or an animal waking up). */
   smileT: number
+  /** Seconds left of the curious head tilt (the visitor has been quiet for a while). */
+  wonderT: number
   // measured motion of the drawn position (px/s, px/s²)
   drawnX: number
   drawnY: number
@@ -131,6 +133,7 @@ export function createAnimator(start: { x: number; y: number; k: number; alpha: 
     phase: 0,
     happy: 0,
     smileT: 0,
+    wonderT: 0,
     drawnX: start.x,
     drawnY: start.y,
     vx: 0,
@@ -188,6 +191,28 @@ export function goTo(a: Animator, target: Target, reduced: boolean): void {
 export function poke(a: Animator): void {
   a.happy = 1.4
   smile(a)
+}
+
+/** How long Üki's curious head tilt lasts, seconds. */
+export const WONDER_S = 2.4
+/** How far he tilts his head when he wonders, degrees. */
+export const WONDER_TILT_DEG = 13
+
+/** The visitor has been quiet: Üki tilts his head to one side and blinks, curious. */
+export function wonder(a: Animator): void {
+  a.wonderT = WONDER_S
+  // A blink right away (the blinker runs it as usual from here).
+  if (a.blinker.t < 0) a.blinker.wait = Math.min(a.blinker.wait, 0.25)
+}
+
+/** 0..1 how much the head is tilted, `left` seconds before the tilt ends: eases in over 0.4 s, out over 0.6 s. */
+export function wonderAmount(left: number): number {
+  if (!(left > 0)) return 0
+  const e = (x: number) => {
+    const t = clamp(x, 0, 1)
+    return t * t * (3 - 2 * t)
+  }
+  return Math.min(e((WONDER_S - left) / 0.4), e(left / 0.6))
 }
 
 /** How long the happy ^ ^ eyes last. */
@@ -266,6 +291,7 @@ export function stepAnimator(a: Animator, rawDt: number, input: Input): Pose {
     if (!f && !reduced) mode = 'happy'
   }
   if (a.smileT > 0) a.smileT = Math.max(0, a.smileT - dt)
+  if (a.wonderT > 0) a.wonderT = Math.max(0, a.wonderT - dt)
   const hop = !reduced && a.happy > 0 ? Math.sin(Math.PI * (1 - a.happy / 1.4)) : 0
 
   // ---- Idle drift, so he never hangs perfectly still in the air ----
@@ -318,7 +344,8 @@ export function stepAnimator(a: Animator, rawDt: number, input: Input): Pose {
   gy = clamp(gy + 0.08 * Math.sin(t * 0.37 + 2), -1, 1)
   const att = input.attention
   const nod = input.speaking && !reduced ? 1.4 * Math.sin(t * 7.3) : 0
-  const tilt = 2.2 * Math.sin(t * 0.55) + (a.happy > 0 && !reduced ? 7 * Math.sin(a.happy * 14) : 0)
+  const tilt =
+    2.2 * Math.sin(t * 0.55) + (a.happy > 0 && !reduced ? 7 * Math.sin(a.happy * 14) : 0) + WONDER_TILT_DEG * wonderAmount(a.wonderT)
   springStep(a.headRot, gx * 7 + att * 8 + tilt + nod, 60, 11, dt)
   springStep(a.headX, gx * 5 + att * 6, 60, 11, dt)
   const gazeX = clamp(gx + att * 0.9, -1, 1)

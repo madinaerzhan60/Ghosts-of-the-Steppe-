@@ -22,6 +22,7 @@ test("the finale is a story scene with its own picture and video", () => {
     image: "/story/finale/finale.webp",
     video: "/story/finale/finale.mp4",
     depth: null,
+    poster: "/story/finale/finale-poster.webp",
   });
 });
 

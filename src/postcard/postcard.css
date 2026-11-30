@@ -239,6 +239,48 @@
   overflow-wrap: anywhere;
 }
 
+/* The line of hope under the cub's letter. */
+.pc-hope {
+  margin-top: 1.4cqw !important;
+  font-size: 2.7cqw;
+  line-height: 1.3;
+  opacity: 0.85;
+}
+
+/* The camera trap photo, a small print turned a little, under Üki's seal. */
+.pc-trap {
+  width: 18cqw;
+  margin: 0;
+  padding: 0.8cqw 0.8cqw 1.8cqw;
+  background: var(--color-snow);
+  border-radius: 0.3cqw;
+  box-shadow: 0 0.6cqw 1.4cqw color-mix(in srgb, var(--color-ridgeNear) 35%, transparent);
+  transform: rotate(5deg);
+}
+
+.pc-trap img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+/* Small text at the bottom of the front. */
+.pc-front-note {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1.2%;
+  margin: 0;
+  text-align: center;
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 1.7cqw;
+  letter-spacing: 0.04em;
+  color: var(--color-lamp);
+  opacity: 0.85;
+  text-shadow: 0 0 1cqw color-mix(in srgb, var(--color-background) 85%, transparent);
+}
+
 /* ---------- under the card ---------- */
 
 .pc-flip-button {

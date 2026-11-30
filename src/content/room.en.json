@@ -125,5 +125,11 @@
     "backToHall": "Back to the hall",
     "note": "A simplified story, not a scientific prediction."
   },
-  "skip": "Skip"
+  "skip": "Skip",
+  "cameraTrap": {
+    "set": "Set the camera trap",
+    "skipStep": "Skip this step",
+    "caption": "Rangers will see her. Now she is counted.",
+    "photoAlt": "A camera trap photo of the snow leopard at night"
+  }
 }

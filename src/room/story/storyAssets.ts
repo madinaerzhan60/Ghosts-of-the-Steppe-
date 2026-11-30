@@ -28,7 +28,7 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   })
 }
 
-function makeVideo(url: string): HTMLVideoElement {
+function makeVideo(url: string, poster: string | null): HTMLVideoElement {
   const v = document.createElement('video')
   v.muted = true
   v.defaultMuted = true
@@ -37,6 +37,7 @@ function makeVideo(url: string): HTMLVideoElement {
   v.preload = 'auto'
   v.setAttribute('muted', '')
   v.setAttribute('playsinline', '')
+  if (poster) v.poster = poster // the first frame: what shows until the video plays
   v.src = url
   return v
 }
@@ -52,10 +53,13 @@ export function loadScene(id: string): Promise<SceneAssets> {
   const files = anySceneFiles(id)
   let video: HTMLVideoElement | null = null
   if (files.video && canUseVideo()) {
-    video = makeVideo(files.video)
+    video = makeVideo(files.video, files.poster)
     videos.set(id, video)
   }
-  const job = Promise.all([loadImage(files.image), files.depth ? loadImage(files.depth).catch(() => null) : null]).then(
+  // Under a video the picture is its poster (16:9, the video's first frame), not the 3:2 still:
+  // the same framing, so nothing jumps when the video fades in. Without a video: the still.
+  const picture = video && files.poster ? files.poster : files.image
+  const job = Promise.all([loadImage(picture), files.depth ? loadImage(files.depth).catch(() => null) : null]).then(
     ([image, depth]) => ({ image, depth, video }),
   )
   // A failed load can be tried again later.

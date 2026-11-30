@@ -30,3 +30,29 @@
   stroke-opacity: 0.6;
   stroke-dasharray: 6 8;
 }
+
+/* The soft round shadow / glow on the floor under Üki in the hall: dark in the middle, a warm lantern glow around it. */
+.uki-shadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--color-background) 60%, transparent) 0%,
+    color-mix(in srgb, var(--color-background) 35%, transparent) 32%,
+    color-mix(in srgb, var(--color-doorGlow) 22%, transparent) 58%,
+    transparent 74%
+  );
+}
+
+/* Üki's lantern: 15% brighter for every lit case (the factor is set on the SVG by UkiGuide). */
+.uki-lantern {
+  filter: brightness(var(--uki-lantern, 1));
+  transition: filter 1.5s ease;
+}

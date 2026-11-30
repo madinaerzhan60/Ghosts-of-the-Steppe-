@@ -41,4 +41,6 @@ export interface Animal {
   /** Optional until a fund is chosen for the animal. */
   fund?: Fund;
   measures?: Measure[];
+  /** The brass plaque on the pedestal: the Kazakh name (big), then the English name and one short line. */
+  plaque?: { kk: string; line: LocalizedText };
 }

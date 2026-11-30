@@ -2,10 +2,12 @@ import { PerformanceMonitor } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { enableSound } from './audio/ambience'
+import { setCaseSoundsPaused } from './audio/caseAmbience'
 import { LIGHT_MODE } from './config/quality'
 import { caseIntroLine, FINALE, HALL_LINES, POKE_LINES, type ScriptLine } from './content/script'
 import { DevPerf } from './dev/DevPerf'
 import { SPOT, type GuideSpot } from './guide/guideSpots'
+import { IdleNudge } from './guide/IdleNudge'
 import { UkiGuide } from './guide/UkiGuide'
 import { pickLine } from './guide/pokeLines'
 import { useGuideVoice } from './guide/useGuideVoice'
@@ -18,13 +20,14 @@ import { fillName, getVisitorName } from './name/visitorName'
 import { finaleUnlocked } from './lantern/lanternStore'
 import { ProgressHud } from './lantern/ProgressHud'
 import { useFinaleUnlocked } from './lantern/useLantern'
-import { advanceStage, getStage } from './opening/openingStore'
+import { advanceStage, getStage, useStage } from './opening/openingStore'
 import { OPENING_PAGES, WALK_STOPS } from './scene/cameraPath'
 import { Effects } from './scene/Effects'
 import { CASES } from './scene/layout'
 import { MuseumScene } from './scene/MuseumScene'
 import { EnterButton } from './ui/EnterButton'
 import { NextButton } from './ui/NextButton'
+import { HallHint } from './ui/HallHint'
 import { WalkHint } from './ui/WalkHint'
 import { OpeningAnnouncer } from './ui/OpeningAnnouncer'
 import { SoundButton } from './ui/SoundButton'
@@ -70,6 +73,7 @@ export default function App() {
   // While a story is open the visitor cannot walk.
   useEffect(() => {
     setWalkLocked(overlayOpen)
+    setCaseSoundsPaused(overlayOpen) // the cases' soft sounds fade out under a story
   }, [overlayOpen])
 
   // The last lantern is lit: Üki calls the visitor to the window (after a moment, so the light is seen first).
@@ -84,6 +88,19 @@ export default function App() {
     }, 2200)
     return () => window.clearTimeout(id)
   }, [unlocked, speak])
+
+  // On the first arrival in the hall Üki says, once, how to walk (the small hint below shows it too).
+  const stage = useStage()
+  const saidWalk = useRef(false)
+  useEffect(() => {
+    if (stage !== 'hall') return
+    const id = window.setTimeout(() => {
+      if (saidWalk.current || overlayRef.current) return
+      saidWalk.current = true
+      speak({ text: HALL_LINES.walk })
+    }, 1500)
+    return () => window.clearTimeout(id)
+  }, [stage, speak])
 
   // Wheel / trackpad, touch, arrow keys -> walking (and "next line" during the welcome).
   useEffect(() => attachWalkInput(), [])
@@ -152,9 +169,14 @@ export default function App() {
           awaitInput={welcome.active}
           storybook={welcome.active}
         />
+        <IdleNudge
+          maySpeak={stage === 'hall' && !overlayOpen && !welcome.active && !voice.speaking}
+          onNudge={() => speak({ text: HALL_LINES.idle })}
+        />
         <UkiGuide speaking={welcome.active || voice.speaking} paused={overlayOpen} onArrive={handleArrive} onPoke={handlePoke} />
         <OpeningAnnouncer />
         <WalkHint />
+        <HallHint />
         <NamePrompt />
         <NextButton />
         <EnterButton />

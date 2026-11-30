@@ -7,7 +7,7 @@ import { fundActions } from '../finale/finaleActions'
 import { CASE_IDS, isLit } from '../lantern/lanternStore'
 import { getVisitorName } from '../name/visitorName'
 import { hostOf } from '../room/story/animalStories'
-import { getLeopardEnding } from './endingStore'
+import { getLeopardEnding, trapPhotoTaken } from './endingStore'
 import { PostcardBack } from './PostcardBack'
 import { PostcardFront } from './PostcardFront'
 import { savePostcard } from './postcardImage'
@@ -38,6 +38,7 @@ export function Postcard({ onAgain }: Props) {
         animals,
         date: new Date(),
         location: window.location,
+        trapPhoto: trapPhotoTaken(),
       }),
     [animals],
   )

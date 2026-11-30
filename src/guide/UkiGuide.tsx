@@ -1,15 +1,18 @@
 import { useEffect, useRef, type KeyboardEvent, type MouseEvent } from 'react'
 import { litCount } from '../lantern/lanternStore'
 import { getStage, openingLive, stageAtLeast, useStage } from '../opening/openingStore'
+import { caseScreen } from '../scene/caseScreen'
 import { CASES } from '../scene/layout'
 import { caseHover } from '../scene/caseHover'
 import { nearestCase } from '../scene/nearestCase'
 import { screenLayout } from '../ui/screenLayout'
 import type { Vec } from './motion/flight'
 import { SPOT, spotForCamera, type GuideSpot } from './guideSpots'
-import { createAnimator, goTo, isSettled, poke, smile, stepAnimator, type Animator } from './ukiAnimator'
+import { wonderCount } from './idleRules'
+import { lanternBoost } from './lanternGlow'
+import { createAnimator, goTo, isSettled, poke, smile, stepAnimator, wonder, type Animator } from './ukiAnimator'
 import { UkiArt } from './UkiArt'
-import { baseScale, enterFrom, planTarget, type Side } from './ukiLayout'
+import { baseScale, enterFrom, floorShadow, planTarget, type CaseRect, type Side } from './ukiLayout'
 import { applyPose, collectRig, sizeRig, type Rig } from './ukiRig'
 import './uki.css'
 
@@ -41,6 +44,7 @@ function caseSide(id: string | null): Side {
 
 function UkiStage(props: Props) {
   const svgRef = useRef<SVGSVGElement>(null)
+  const shadowRef = useRef<HTMLDivElement>(null)
   const live = useRef(props)
   const anim = useRef<Animator | null>(null)
   const rigRef = useRef<Rig | null>(null)
@@ -92,6 +96,8 @@ function UkiStage(props: Props) {
     let arrivedSpot: GuideSpot | null = null
     /** How many lanterns are lit: when it grows, one has just been lit and Üki is happy. */
     let lit = litCount()
+    let wonders = wonderCount()
+    svgRef.current?.style.setProperty('--uki-lantern', String(lanternBoost(lit)))
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame)
@@ -103,7 +109,14 @@ function UkiStage(props: Props) {
 
       const nowLit = litCount()
       if (nowLit > lit) smile(a)
+      // Each lit case makes his lantern glow 15% brighter.
+      if (nowLit !== lit) svgRef.current?.style.setProperty('--uki-lantern', String(lanternBoost(nowLit)))
       lit = nowLit
+      // The visitor has been quiet for a while: a curious head tilt and a blink.
+      if (wonderCount() !== wonders) {
+        wonders = wonderCount()
+        wonder(a)
+      }
 
       const vp = { w: window.innerWidth, h: window.innerHeight }
       const unit = baseScale(vp)
@@ -119,7 +132,16 @@ function UkiStage(props: Props) {
       const nearSide = nearestCase.distance < LOOK_RANGE ? caseSide(nearestCase.id) : 0
       const side: Side = inHall ? (hoverSide || nearSide) : 0
 
-      const target = planTarget({ stage, doorOpen: openingLive.doorOpen, vp, subtitleTop: screenLayout.subtitleTop, side })
+      // In the hall he hovers beside the case in front of the visitor (projected onto the screen).
+      const facingId = nearestCase.id
+      const rect: CaseRect | null = inHall && facingId && caseScreen[facingId]?.ahead ? caseScreen[facingId]! : null
+      const target = planTarget({
+        stage,
+        doorOpen: openingLive.doorOpen,
+        vp,
+        subtitleTop: screenLayout.subtitleTop,
+        hall: rect ? { caseId: facingId, rect } : null,
+      })
       const isReduced = reduced.current
       if (target) goTo(a, target, isReduced)
 
@@ -137,6 +159,20 @@ function UkiStage(props: Props) {
         reduced: isReduced,
       })
       applyPose(rig, pose)
+
+      // The soft round shadow / glow on the floor under him (hall only).
+      const shadow = shadowRef.current
+      if (shadow) {
+        if (inHall && stageAtLeast(stage, 'hall')) {
+          const sh = floorShadow(vp, pose, unit, rect)
+          shadow.style.width = `${sh.w.toFixed(0)}px`
+          shadow.style.height = `${sh.h.toFixed(0)}px`
+          shadow.style.transform = `translate3d(${(sh.x - sh.w / 2).toFixed(1)}px, ${(sh.y - sh.h / 2).toFixed(1)}px, 0)`
+          shadow.style.opacity = sh.opacity.toFixed(3)
+        } else {
+          shadow.style.opacity = '0'
+        }
+      }
 
       // Tell the story when he has settled somewhere.
       if (isSettled(a) && a.target) {
@@ -181,6 +217,7 @@ function UkiStage(props: Props) {
 
   return (
     <div className="uki-layer">
+      <div ref={shadowRef} className="uki-shadow" aria-hidden="true" />
       <UkiArt svgRef={svgRef} onPoke={handlePoke} />
     </div>
   )

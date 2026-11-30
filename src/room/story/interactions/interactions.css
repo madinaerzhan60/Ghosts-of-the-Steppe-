@@ -6,7 +6,7 @@
   pointer-events: none; /* only the controls below take the pointer */
 }
 
-/* The caption stays above the layers (fog, dim water) of an interaction. */
+/* The caption stays above the layers (the dark present, dim water) of an interaction. */
 .story .room-line {
   position: relative;
   z-index: 2;
@@ -70,13 +70,11 @@
 
 .story-interaction__skip:focus-visible,
 .story-interaction__action:focus-visible,
-.story-interaction__hold:focus-visible,
 .story-blob:focus-visible {
   outline: 2px solid var(--color-uki);
   outline-offset: 4px;
 }
 
-.story-interaction__hold,
 .story-interaction__action {
   min-width: 14rem;
   min-height: 48px;
@@ -86,108 +84,165 @@
   -webkit-touch-callout: none;
 }
 
-.story-interaction__hold.is-held {
-  color: var(--color-background);
-  background: var(--color-lamp);
-  box-shadow: 0 0 28px color-mix(in srgb, var(--color-lamp) 70%, transparent);
-}
-
 /* The sea scene keeps its caption at the bottom, so its hint and skip sit higher, under the counter. */
 .story-interaction--sea .story-interaction__dock {
   bottom: auto;
   top: 54px;
 }
 
-/* ---------- tiger: fog with a warm hole that grows ---------- */
+/* ---------- tiger: the last memory (a lantern that shows the past) ---------- */
 
-.story-fog,
-.story-fog-glow {
+.story-memory {
+  --x: 50vw;
+  --y: 55vh;
+  --r: 140px;
+  --past: 1;
   position: fixed;
   inset: 0;
   z-index: 1;
   pointer-events: none;
 }
 
-.story-fog {
-  --r: 10%;
-  --o: 1;
-  opacity: var(--o);
-  background: radial-gradient(
-    circle at 50% 54%,
-    transparent 0%,
-    transparent calc(var(--r) * 0.4),
-    color-mix(in srgb, var(--color-background) 90%, var(--color-fog)) var(--r)
-  );
+.story-memory__dark,
+.story-memory__past,
+.story-memory__glow {
+  position: absolute;
+  inset: 0;
 }
 
-.story-fog-glow {
-  --g: 0.18;
-  opacity: var(--g);
+/* Today, darkened: deep indigo, never black. */
+.story-memory__dark {
+  background: color-mix(in srgb, var(--color-background) 58%, transparent);
+}
+
+/* The past, only inside the lantern's soft circle. Framed like the scene below (object-fit: cover). */
+.story-memory__past {
+  background-size: cover;
+  background-position: center;
+  opacity: var(--past);
+  -webkit-mask-image: radial-gradient(circle var(--r) at var(--x) var(--y), #000 0%, #000 52%, transparent 100%);
+  mask-image: radial-gradient(circle var(--r) at var(--x) var(--y), #000 0%, #000 52%, transparent 100%);
+}
+
+.story-memory__glow {
+  opacity: calc(var(--past) * 0.55);
   mix-blend-mode: screen;
   background: radial-gradient(
-    circle at 50% 54%,
-    color-mix(in srgb, var(--color-lamp) 85%, transparent) 0%,
-    color-mix(in srgb, var(--color-ghost) 35%, transparent) 22%,
-    transparent 55%
+    circle calc(var(--r) * 1.2) at var(--x) var(--y),
+    color-mix(in srgb, var(--color-lamp) 40%, transparent) 0%,
+    color-mix(in srgb, var(--color-ghost) 14%, transparent) 45%,
+    transparent 72%
   );
 }
 
-/* ---------- saiga: the herd and the counter ---------- */
-
-.story-herd__field {
+.story-interaction__dock > .story-memory__field {
   position: fixed;
   inset: 0;
   z-index: 1;
   pointer-events: auto;
   touch-action: none;
-  cursor: crosshair;
+  cursor: none;
 }
 
-.story-run {
-  position: absolute;
-  margin: -28px 0 0 -42px;
-  color: color-mix(in srgb, var(--animal, var(--color-ghost)) 65%, var(--color-cream));
-  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--color-background) 70%, transparent));
+/* ---------- saiga: the heartbeat of the steppe ---------- */
+
+.story-interaction--heartbeat .story-interaction__dock {
+  bottom: auto;
+  top: 54px;
+}
+
+.story-interaction__dock > .story-heart__alive {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-size: cover;
+  background-position: center;
+  transition: opacity 1.4s ease; /* each beat is a soft crossfade, never a jump */
+}
+
+.story-interaction__dock > .story-heart__field {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.story-interaction__dock > .story-heart {
+  position: fixed;
+  z-index: 2;
+  width: 96px;
+  height: 96px;
+  margin: -48px 0 0 -48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--animal) 65%, transparent) 0%,
+    color-mix(in srgb, var(--animal) 22%, transparent) 42%,
+    transparent 70%
+  );
+  animation: story-heart-idle 1.8s ease-in-out infinite;
+}
+
+.story-heart:focus-visible {
+  outline: 2px solid var(--color-uki);
+  outline-offset: 4px;
+}
+
+.story-heart__core {
+  display: block;
+  width: 28%;
+  height: 28%;
+  margin: 36%;
+  border-radius: 50%;
+  background: var(--animal);
+  box-shadow: 0 0 18px var(--animal), 0 0 40px color-mix(in srgb, var(--animal) 60%, transparent);
+  animation: story-heart-beat 0.7s ease-out both;
+}
+
+@keyframes story-heart-idle {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.78;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+
+@keyframes story-heart-beat {
+  0% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.7);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.story-heart__count {
+  margin: 0;
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  color: var(--color-cream);
+  text-shadow: 0 1px 6px var(--color-storyShade);
   pointer-events: none;
 }
 
-.story-run__go {
-  display: block;
-  width: 100%;
-  height: 100%;
-  animation: story-run-in 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) both;
-}
-
-@keyframes story-run-in {
-  from {
-    opacity: 0;
-    transform: translateX(calc(var(--dir) * -64px));
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-.story-run__leg--a {
-  transform-box: fill-box;
-  transform-origin: 50% 0;
-  animation: story-leg 0.32s ease-in-out 3 alternate;
-}
-
-.story-run__leg--b {
-  transform-box: fill-box;
-  transform-origin: 50% 0;
-  animation: story-leg 0.32s ease-in-out 3 alternate-reverse;
-}
-
-@keyframes story-leg {
-  from {
-    transform: rotate(-16deg);
-  }
-  to {
-    transform: rotate(16deg);
-  }
+.story-interaction__dock > .story-heart__record {
+  position: fixed;
+  top: 36%;
+  animation: story-fade-in 1.2s ease both;
 }
 
 .story-herd__counter {
@@ -332,12 +387,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .story-run__go,
-  .story-run__leg--a,
-  .story-run__leg--b,
+  .story-heart,
+  .story-heart__core,
   .story-blob,
   .story-bubble,
   .story-interaction__hint {
     animation: none;
   }
+}
+
+/* Üki beside the tiger's memory: a drag that starts on him still moves the lantern (no page pan). */
+.story .uki-buddy {
+  touch-action: none;
 }

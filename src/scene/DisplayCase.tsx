@@ -2,6 +2,8 @@ import { Suspense, useCallback, useMemo, useState } from 'react'
 import { LIGHT_MODE } from '../config/quality'
 import { surfaces } from '../theme/surfaces'
 import { CaseAnimal } from './CaseAnimal'
+import { CaseBloom } from './CaseBloom'
+import { CaseGhost } from './CaseGhost'
 import { CaseFloorGlow } from './CaseFloorGlow'
 import { CaseGlass } from './CaseGlass'
 import { CaseLamp } from './CaseLamp'
@@ -11,6 +13,7 @@ import { Dust } from './Dust'
 import { STOP_DISTANCE, STOP_SHIFT, type CaseDef } from './layout'
 import { ModelErrorBoundary } from './ModelErrorBoundary'
 import { MODELS } from './models'
+import { Plaque } from './Plaque'
 
 type Props = {
   def: CaseDef
@@ -33,7 +36,8 @@ const GLASS_CLEARANCE = 0.04
 const MAX_FOOTPRINT = GLASS.w - 2 * GLASS_CLEARANCE
 /** From a pure side profile (as seen from the stop), turn the head this far toward the visitor. */
 const TURN_TO_VISITOR = 0.35 // ~20°: a readable three-quarter view
-const DUST_PER_CASE = 60 // ~360 specks across 6 cases
+/** Faint dust in each case's light beam (fewer in light mode). */
+const DUST_PER_CASE = LIGHT_MODE ? 20 : 60
 
 /** Unit x/z axis across the line of sight from this case's camera stop. */
 function viewAxis(def: CaseDef): { x: number; z: number } {
@@ -105,7 +109,6 @@ export function DisplayCase({ def }: Props) {
               <CaseAnimal
                 model={def.model}
                 caseId={def.id}
-                animal={def.animal}
                 fill={fill}
                 viewAxis={axis}
                 maxHeight={STATUE_MAX_H}
@@ -115,7 +118,14 @@ export function DisplayCase({ def }: Props) {
               />
             </Suspense>
           </ModelErrorBoundary>
+          {/* The ghost picture inside the glass: faint over the stone, full once the lantern is lit */}
+          <group position={[0, 0.03, 0]}>
+            <CaseGhost caseId={def.id} animal={def.animal} side={def.side} maxWidth={glass.w - 0.1} maxHeight={glass.h - 0.2} />
+          </group>
         </group>
+
+        {/* The brass plaque on the pedestal's front, facing the visitor walking in */}
+        <Plaque animal={def.animal} position={[0, PEDESTAL_H * 0.58, pedestalW / 2 + 0.004]} />
 
         <CaseGlass caseId={def.id} position={[0, PEDESTAL_H + glass.h / 2, 0]} width={glass.w} height={glass.h} />
         <CaseWarmth caseId={def.id} position={[0, PEDESTAL_H + glass.h / 2, 0]} width={glass.w} height={glass.h} />
@@ -125,7 +135,9 @@ export function DisplayCase({ def }: Props) {
 
       {/* Ceiling spot directly above the case */}
       <CaseLamp caseId={def.id} seed={def.z} />
-      {!LIGHT_MODE && <Dust count={DUST_PER_CASE} seed={def.z} />}
+      <Dust count={DUST_PER_CASE} seed={def.z} />
+      {/* Grass and wildflowers grow around the pedestal once the case is lit */}
+      <CaseBloom def={def} pedestalHalf={pedestalW / 2} />
     </group>
   )
 }

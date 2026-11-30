@@ -12,6 +12,11 @@ export function walkHintText(touch: boolean, lang: Lang): string {
   return touch ? opening.hintTouch[lang] : opening.hint[lang]
 }
 
+/** The hint when the visitor first stands in the hall: scroll or press → on a computer, swipe up on touch. */
+export function hallHintText(touch: boolean, lang: Lang): string {
+  return touch ? opening.hallHintTouch[lang] : opening.hallHint[lang]
+}
+
 /** What the screen reader adds while a line waits for the visitor. */
 export function continueHintText(touch: boolean, lang: Lang): string {
   return touch ? opening.continueTouch[lang] : opening.continue[lang]

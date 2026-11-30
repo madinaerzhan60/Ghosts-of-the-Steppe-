@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { animalColor } from '../../content/animalColor'
-import { getStory, STORY_UI } from '../../content/loadStories'
+import { getStory, INTERACTION_TEXT, STORY_UI } from '../../content/loadStories'
 import { beatSeconds } from '../captionTiming'
 import { LeopardLine } from '../LeopardLine'
 import { animalStoryFor } from './animalStories'
@@ -23,8 +23,9 @@ type Props = {
 /**
  * A short linear story: scene 1, 2, 3 (each with its caption lines appearing word by word and ONE
  * Continue button; Skip jumps to the end), then a facts card over the blurred last scene.
- * Three scenes have a small interaction (see interactions/): the tiger's lantern, the saiga herd and
- * the seal's sea. It comes before the caption (tiger, saiga) or after it (seal) and can be skipped.
+ * Three scenes have a small interaction (see interactions/): the tiger's last memory, the saiga's
+ * heartbeat and the seal's sea. It comes before the caption (tiger) or after it (saiga, seal) and can
+ * be skipped. After the tiger's memory, his line about it opens the caption.
  */
 export function AnimalStory({ animalId, onExit }: Props) {
   const story = getStory(animalId)
@@ -34,12 +35,15 @@ export function AnimalStory({ animalId, onExit }: Props) {
   const name = loadAnimals().find((a) => a.id === animalId)?.name.en ?? ''
   const scene = story?.scenes[index]
   const sceneId = scene?.id ?? ''
-  const captionDone = beatSeconds(scene?.lines ?? [])
-
   // The scene whose interaction is finished (or skipped), and the scene whose caption has been read.
   const [finished, setFinished] = useState<string | null>(null)
   const [captionRead, setCaptionRead] = useState<string | null>(null)
   const inter = ending ? null : interactionFor(sceneId)
+  // After the tiger's last memory the caption starts with his line about it.
+  const outro = inter?.kind === 'memory' && finished === sceneId ? INTERACTION_TEXT.memory.outro : null
+  const lines = outro ? [outro, ...(scene?.lines ?? [])] : (scene?.lines ?? [])
+  const captionDone = beatSeconds(lines)
+
 
   const toFacts = useCallback(() => {
     setIndex(last)
@@ -86,11 +90,11 @@ export function AnimalStory({ animalId, onExit }: Props) {
     <StoryScene story={animalStoryFor(animalId, index)} blurred={ending}>
       <div className="room-ui" style={{ '--animal': animalColor(animalId) } as CSSProperties}>
         {interacting && inter && <StoryInteraction key={`interaction-${scene.id}`} kind={inter.kind} onComplete={finish} onSkip={finish} />}
-        {inter?.kind === 'lantern' && !ending && (
-          <UkiBuddy at={{ x: 0.12, y: 0.74 }} height={Math.min(150, window.innerHeight * 0.22)} happy={finished === sceneId} />
+        {inter?.kind === 'memory' && !ending && (
+          <UkiBuddy at={window.innerWidth < 640 ? { x: 0.16, y: 0.24 } : { x: 0.12, y: 0.74 }} height={Math.min(150, window.innerHeight * 0.22)} happy={finished === sceneId} />
         )}
 
-        {showCaption && <LeopardLine lines={scene.lines} speaker={name} />}
+        {showCaption && <LeopardLine lines={lines} speaker={name} />}
 
         {showContinue && (
           <button

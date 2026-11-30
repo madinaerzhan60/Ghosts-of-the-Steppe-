@@ -1,10 +1,11 @@
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
-import { MathUtils, Vector3 } from 'three'
+import { MathUtils, Vector3, type PerspectiveCamera } from 'three'
 import { getEntered, getStage, openingLive, stageAtLeast } from '../opening/openingStore'
 import { getWalkTarget, setWalkLimits, walkTo } from '../walk/walkInput'
 import { getCameraPose, OPENING, OPENING_PAGES, openingFraction, TOTAL_PAGES } from './cameraPath'
 import { CASES } from './layout'
+import { projectCases } from './caseScreen'
 import { facingCase } from './facingCase'
 import { nearestCase } from './nearestCase'
 
@@ -17,7 +18,7 @@ const FOLLOW = 2.2
 export function CameraRig() {
   const rig = useRef({ pages: 0, entering: false })
 
-  useFrame(({ camera }, rawDelta) => {
+  useFrame(({ camera, size }, rawDelta) => {
     const delta = Math.min(rawDelta, 0.1)
     const stage = getStage()
 
@@ -51,6 +52,9 @@ export function CameraRig() {
     const facing = facingCase(pos.x, pos.z, CASES)
     nearestCase.id = facing?.id ?? ''
     nearestCase.distance = facing?.distance ?? Infinity
+
+    // Where each case is on the screen (Üki hovers beside the one in front).
+    projectCases(camera as PerspectiveCamera, CASES, size.width, size.height)
   })
 
   return null

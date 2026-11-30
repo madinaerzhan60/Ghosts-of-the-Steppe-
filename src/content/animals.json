@@ -43,6 +43,12 @@
     "color": "#ff8a3d",
     "wakeLine": {
       "en": "Do you hear the reeds? I used to walk here."
+    },
+    "plaque": {
+      "kk": "Жолбарыс",
+      "line": {
+        "en": "Gone since 1948"
+      }
     }
   },
   {
@@ -77,6 +83,12 @@
     "color": "#ffd166",
     "wakeLine": {
       "en": "Listen… can you hear the herd running?"
+    },
+    "plaque": {
+      "kk": "Ақбөкен",
+      "line": {
+        "en": "Came back from the edge"
+      }
     }
   },
   {
@@ -131,6 +143,12 @@
     "color": "#9fe8ff",
     "wakeLine": {
       "en": "You came for me."
+    },
+    "plaque": {
+      "kk": "Ілбіс",
+      "line": {
+        "en": "Still in our mountains"
+      }
     }
   },
   {
@@ -158,6 +176,12 @@
     "color": "#5ee6d0",
     "wakeLine": {
       "en": "Is the ice still there?"
+    },
+    "plaque": {
+      "kk": "Итбалық",
+      "line": {
+        "en": "Her sea needs us"
+      }
     }
   }
 ]

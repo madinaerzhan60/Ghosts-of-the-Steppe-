@@ -13,3 +13,14 @@ export function setLeopardEnding(next: Epilogue): void {
 export function getLeopardEnding(): Epilogue {
   return ending
 }
+
+/** Did the visitor set the camera trap in the leopard's autumn (the photo goes on the postcard)? */
+let trapPhoto = false
+
+export function setTrapPhotoTaken(taken: boolean): void {
+  trapPhoto = taken
+}
+
+export function trapPhotoTaken(): boolean {
+  return trapPhoto
+}

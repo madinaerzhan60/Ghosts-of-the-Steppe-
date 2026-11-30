@@ -1,8 +1,8 @@
 import { INTERACTION_TEXT, STORY_UI } from '../../../content/loadStories'
 import { REDUCED_MOTION } from '../../../config/quality'
-import { HerdInteraction } from './HerdInteraction'
+import { HeartbeatInteraction } from './HeartbeatInteraction'
 import type { InteractionKind } from './interactionLogic'
-import { LanternInteraction } from './LanternInteraction'
+import { MemoryInteraction } from './MemoryInteraction'
 import { SeaInteraction } from './SeaInteraction'
 import './interactions.css'
 
@@ -28,10 +28,10 @@ export function StoryInteraction({ kind, onComplete, onSkip }: Props) {
           <button type="button" className="room-button story-interaction__action" onClick={onComplete}>
             {text.reduced}
           </button>
-        ) : kind === 'lantern' ? (
-          <LanternInteraction onComplete={onComplete} />
-        ) : kind === 'herd' ? (
-          <HerdInteraction onComplete={onComplete} />
+        ) : kind === 'memory' ? (
+          <MemoryInteraction onComplete={onComplete} />
+        ) : kind === 'heartbeat' ? (
+          <HeartbeatInteraction onComplete={onComplete} />
         ) : (
           <SeaInteraction onComplete={onComplete} />
         )}

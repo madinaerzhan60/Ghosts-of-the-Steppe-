@@ -23,7 +23,7 @@ export function animalSceneIds(animalId: string): string[] {
 /** The files of an animal story scene (same layout as the leopard's, in the animal's own folder). */
 export function animalSceneFiles(animalId: string, sceneId: string): SceneFiles {
   const dir = `/story/${animalId}/`
-  return { image: `${dir}${sceneId}.webp`, video: `${dir}${sceneId}.mp4`, depth: null }
+  return { image: `${dir}${sceneId}.webp`, video: `${dir}${sceneId}.mp4`, depth: null, poster: `${dir}${sceneId}-poster.webp` }
 }
 
 /** Scene `index` of an animal's story, with the next scene to preload. Out-of-range indexes are clamped. */
@@ -55,6 +55,7 @@ export const FINALE_SCENE_FILES: SceneFiles = {
   image: '/story/finale/finale.webp',
   video: '/story/finale/finale.mp4',
   depth: null,
+  poster: '/story/finale/finale-poster.webp',
 }
 export const FINALE_STORY: Story = {
   id: FINALE_SCENE_ID,

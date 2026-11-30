@@ -1,0 +1,93 @@
+.hall-hint {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: max(21vh, 150px); /* above the subtitles, clear of the case buttons */
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  font-family: 'PT Mono', ui-monospace, monospace;
+  color: var(--color-lamp);
+  text-shadow: 0 0 10px var(--color-background);
+  animation: hall-hint-in 1.4s ease 0.8s both;
+}
+
+.hall-hint p {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+.hall-hint__icon {
+  opacity: 0.9;
+  filter: drop-shadow(0 0 6px var(--color-background));
+}
+
+/* The wheel rolls down and fades, over and over: slow and gentle. */
+.hall-hint__wheel {
+  animation: hall-hint-wheel 2s ease-in-out infinite;
+}
+
+@keyframes hall-hint-wheel {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  75% {
+    transform: translateY(11px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+}
+
+/* The finger glides up along the arrow. */
+.hall-hint__finger {
+  animation: hall-hint-finger 2.2s ease-in-out infinite;
+}
+
+@keyframes hall-hint-finger {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  75% {
+    transform: translateY(-22px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-26px);
+    opacity: 0;
+  }
+}
+
+@keyframes hall-hint-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hall-hint {
+    animation-duration: 0.01s;
+  }
+  .hall-hint__wheel,
+  .hall-hint__finger {
+    animation: none;
+    opacity: 1;
+  }
+}

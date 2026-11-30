@@ -1,8 +1,8 @@
 # Credits
 
 Ghosts of the Steppe uses the following third-party assets.
-All models were modified for this project: re-scaled, re-materialed as stone,
-and converted into particle ghosts.
+All models were modified for this project: re-scaled and re-materialed as stone.
+In the hall, each lit animal is shown by its ghost picture (see "Hall" below).
 
 ## 3D models
 
@@ -16,6 +16,17 @@ and converted into particle ghosts.
 ## Story illustrations
 
 Story illustrations generated with ChatGPT (OpenAI); animated with Google Flow (Veo).
+
+## Hall
+
+| Asset | File | Author | License |
+| --- | --- | --- | --- |
+| Wallpaper (seamless) | `public/hall/wallpaper.webp` (original in `source-art/hall/`) | Author and tool to be confirmed by the project owner | To be confirmed |
+| Parquet floor (seamless) | `public/hall/floor.webp` (original in `source-art/hall/`) | Author and tool to be confirmed by the project owner | To be confirmed |
+| Runner carpet | `public/hall/runner.webp` (original in `source-art/hall/`) | Author and tool to be confirmed by the project owner | To be confirmed |
+| Ghost pictures (tiger, snow leopard, saiga, seal) | `public/hall/ghost-tiger.webp`, `ghost-leopard.webp`, `ghost-saiga.webp`, `ghost-seal.webp` (originals in `source-art/hall/`) | Author and tool to be confirmed by the project owner | To be confirmed |
+| Camera trap photo (leopard story, autumn) | `public/story/leopard/04-autumn-b-trap.webp` (original in `source-art/hall/`) | Author and tool to be confirmed by the project owner | To be confirmed |
+| Wood panelling, picture frames, plaques, pendant lamps, windows, velvet curtain, grass and flowers | drawn in code (`src/scene/`) | This project | This project |
 
 ## Postcard
 
@@ -37,7 +48,7 @@ Story illustrations generated with ChatGPT (OpenAI); animated with Google Flow (
 
 | Asset | Author | License | Source |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| Hall and story sounds (wind, reeds, birds, waves, heartbeat, hooves) | made in code with the Web Audio API (`src/audio/`, `src/room/story/`) | This project | No audio files |
 
 ## Facts and data
 

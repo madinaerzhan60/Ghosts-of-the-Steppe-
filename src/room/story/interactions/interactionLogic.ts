@@ -6,7 +6,7 @@ import type { Fact } from '../../../content/types.ts'
  * components only draw and the tests can check when each one is complete.
  */
 
-export type InteractionKind = 'lantern' | 'herd' | 'sea'
+export type InteractionKind = 'memory' | 'heartbeat' | 'sea'
 
 export type InteractionDef = {
   kind: InteractionKind
@@ -18,8 +18,8 @@ export type InteractionDef = {
 }
 
 const BY_SCENE: Record<string, InteractionDef> = {
-  '13-tiger-return': { kind: 'lantern', captionFirst: false },
-  '23-saiga-back': { kind: 'herd', captionFirst: false },
+  '12-tiger-gone': { kind: 'memory', captionFirst: false },
+  '22-saiga-almost-gone': { kind: 'heartbeat', captionFirst: true },
   '32-seal-danger': { kind: 'sea', captionFirst: true },
 }
 
@@ -30,90 +30,121 @@ export function interactionFor(sceneId: string): InteractionDef | null {
 export const INTERACTION_SCENES: readonly string[] = Object.keys(BY_SCENE)
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, Number.isFinite(x) ? x : 0))
-
-// ---------------------------------------------------------------- tiger: hold the lantern
-
-/** Holding the lantern this long (seconds) lights the tigress completely. */
-export const LANTERN_HOLD_SECONDS = 3
-/** Without the lantern the fog comes back slowly: this much light is lost per second. */
-export const LANTERN_FADE_PER_SECOND = 0.12
-
-/** `light` is 0 (dark fog) to 1 (the tigress fully seen). */
-export type LanternState = { light: number }
-
-export const LANTERN_START: LanternState = { light: 0 }
-
-/** One step of `dt` seconds. Light grows while held, drains slowly after the release. Bad time steps change nothing. */
-export function lanternStep(state: LanternState, dt: number, holding: boolean): LanternState {
-  if (!Number.isFinite(dt) || dt <= 0) return state
-  const step = Math.min(dt, 0.1) // a long frame never skips the light
-  const light = holding
-    ? state.light + step / LANTERN_HOLD_SECONDS
-    : state.light - step * LANTERN_FADE_PER_SECOND
-  return { light: clamp01(Math.round(light * 1e9) / 1e9) }
+const smooth = (x: number) => {
+  const k = clamp01(x)
+  return k * k * (3 - 2 * k)
 }
-
-export const lanternComplete = (s: LanternState): boolean => s.light >= 1
-
-// ---------------------------------------------------------------- saiga: bring the herd back
-
-/** This many saigas fill the screen and complete the interaction. */
-export const HERD_TARGET = 60
-/** Distance along the pointer path between two saigas, px. */
-export const HERD_SPACING = 38
-/** A single pointer event adds at most this many saigas (a fast flick cannot fill the screen). */
-export const HERD_MAX_PER_MOVE = 4
 
 export type Pt = { x: number; y: number }
-export type Runner = { x: number; y: number; /** 1 = runs right, -1 = runs left */ dir: 1 | -1; size: number }
-export type HerdState = { last: Pt | null; runners: readonly Runner[] }
-
-export const HERD_START: HerdState = { last: null, runners: [] }
-
-/** A size between 0.8 and 1.2 that is the same for the same index (no random numbers in the rules). */
-export function runnerSize(index: number): number {
-  const v = Math.sin((index + 1) * 12.9898) * 43758.5453
-  return 0.8 + 0.4 * (v - Math.floor(v))
-}
-
-/** The pointer is now at `p` (pressed). Saigas appear every HERD_SPACING px along the path and stay. */
-export function herdStep(state: HerdState, p: Pt): HerdState {
-  if (state.runners.length >= HERD_TARGET) return state
-  if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return state
-  if (!state.last) return { last: p, runners: state.runners }
-  const dx = p.x - state.last.x
-  const dy = p.y - state.last.y
-  const dist = Math.hypot(dx, dy)
-  const n = Math.min(HERD_MAX_PER_MOVE, Math.floor(dist / HERD_SPACING), HERD_TARGET - state.runners.length)
-  if (n <= 0) return state
-  const runners = [...state.runners]
-  const dir: 1 | -1 = dx >= 0 ? 1 : -1
-  for (let i = 1; i <= n; i++) {
-    const t = (i * HERD_SPACING) / dist
-    runners.push({ x: state.last.x + dx * t, y: state.last.y + dy * t, dir, size: runnerSize(runners.length) })
-  }
-  // Move the anchor along the path by what was used; the rest of the distance counts for the next move.
-  const used = (n * HERD_SPACING) / dist
-  return { last: { x: state.last.x + dx * used, y: state.last.y + dy * used }, runners }
-}
-
-/** The pointer was lifted: the next press starts a new path (no saigas between the two). */
-export const herdLift = (state: HerdState): HerdState => (state.last ? { ...state, last: null } : state)
-
-export const herdProgress = (state: HerdState): number => clamp01(state.runners.length / HERD_TARGET)
-export const herdComplete = (state: HerdState): boolean => state.runners.length >= HERD_TARGET
+export type Viewport = { w: number; h: number }
 
 /**
- * A keyboard press adds a row of saigas running across the screen, a little lower each time.
- * It goes through `herdStep`, so the rules are the same as for dragging.
+ * Where a point of a picture (u, v from 0 to 1, from the top left) lands on a screen of w x h px,
+ * when the picture fills the screen like CSS `object-fit: cover` (centred, cropped, never stretched).
  */
-export function herdKeyRow(state: HerdState, press: number, width: number, height: number): HerdState {
-  const y = height * (0.3 + 0.12 * (press % 5))
-  const step = Math.max(HERD_SPACING, (width * 0.9) / 12)
-  let s = herdStep(herdLift(state), { x: width * 0.05, y })
-  for (let x = width * 0.05 + step; x <= width * 0.95; x += step) s = herdStep(s, { x, y })
-  return herdLift(s)
+export function coverPoint(u: number, v: number, imageAspect: number, vp: Viewport): Pt {
+  const screen = vp.w / Math.max(1, vp.h)
+  const a = imageAspect > 0 ? imageAspect : 1
+  const shownW = screen > a ? vp.w : vp.h * a
+  const shownH = screen > a ? vp.w / a : vp.h
+  return { x: vp.w / 2 + (u - 0.5) * shownW, y: vp.h / 2 + (v - 0.5) * shownH }
 }
+
+// ---------------------------------------------------------------- tiger: the last memory
+
+/** The lantern's soft circle is this share of the screen's longer side, across. */
+export const MEMORY_DIAMETER = 0.22
+/** The screen is tracked on a coarse grid: a cell counts as seen once the lantern has been over it. */
+export const MEMORY_COLS = 12
+export const MEMORY_ROWS = 8
+/** Seeing this share of the picture is enough. */
+export const MEMORY_GOAL = 0.6
+/** Then the circle slowly closes and the past fades away, seconds. */
+export const MEMORY_CLOSE_SECONDS = 2.4
+
+export type MemoryState = { seen: readonly boolean[] }
+export const MEMORY_START: MemoryState = { seen: Array.from({ length: MEMORY_COLS * MEMORY_ROWS }, () => false) }
+
+/** Radius of the lantern's circle on this screen, px. */
+export const memoryRadius = (vp: Viewport): number => (MEMORY_DIAMETER * Math.max(vp.w, vp.h)) / 2
+
+/** The lantern is at `p`: every cell whose centre is well inside the circle is seen. Unchanged state if nothing new. */
+export function memoryLight(state: MemoryState, p: Pt, vp: Viewport): MemoryState {
+  if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !(vp.w > 0) || !(vp.h > 0)) return state
+  const r = memoryRadius(vp) * 0.8 // the soft edge does not count
+  let seen: boolean[] | null = null
+  for (let row = 0; row < MEMORY_ROWS; row++) {
+    for (let col = 0; col < MEMORY_COLS; col++) {
+      const i = row * MEMORY_COLS + col
+      if (state.seen[i]) continue
+      const cx = ((col + 0.5) / MEMORY_COLS) * vp.w
+      const cy = ((row + 0.5) / MEMORY_ROWS) * vp.h
+      if (Math.hypot(cx - p.x, cy - p.y) <= r) {
+        seen ??= state.seen.slice()
+        seen[i] = true
+      }
+    }
+  }
+  return seen ? { seen } : state
+}
+
+/** The lantern moved from `a` to `b`: everything along the way is seen too (a fast move leaves no gaps). */
+export function memorySweep(state: MemoryState, a: Pt, b: Pt, vp: Viewport): MemoryState {
+  const step = Math.max(4, memoryRadius(vp) / 3)
+  const n = Math.min(200, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / step))
+  let s = state
+  for (let i = 0; i <= n; i++) {
+    const t = n === 0 ? 1 : i / n
+    s = memoryLight(s, { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, vp)
+  }
+  return s
+}
+
+export const memoryProgress = (s: MemoryState): number => s.seen.filter(Boolean).length / s.seen.length
+export const memoryComplete = (s: MemoryState): boolean => memoryProgress(s) >= MEMORY_GOAL
+
+/**
+ * For the keyboard (and the "Move the lantern" button): stops in a slow zig-zag over the picture.
+ * Each press walks the lantern to the next one; going through all of them completes the memory.
+ */
+export function memoryKeyPath(vp: Viewport): Pt[] {
+  const rows = [0.2, 0.42, 0.64, 0.86]
+  const cols = [0.1, 0.36, 0.64, 0.9]
+  return rows.flatMap((y, r) => (r % 2 ? [...cols].reverse() : cols).map((x) => ({ x: x * vp.w, y: y * vp.h })))
+}
+
+/** While the memory closes: the circle's radius (from `radius` to 0) and the past's opacity (1 to 0), `t` seconds in. */
+export function memoryClosing(t: number, radius: number): { radius: number; past: number } {
+  const k = smooth(t / MEMORY_CLOSE_SECONDS)
+  return { radius: radius * (1 - k), past: 1 - k }
+}
+
+// ---------------------------------------------------------------- saiga: the heartbeat of the steppe
+
+/** Eight heartbeats bring the steppe back to life. */
+export const HEARTBEATS = 8
+/** Taps closer together than this count once (a double tap, a key held down). */
+export const HEART_MIN_GAP_MS = 220
+/** Where her heart is, in the picture (u, v from the top left): the still and the video's first frame are framed differently. */
+export const HEART_POINT = { still: { u: 0.43, v: 0.4 }, poster: { u: 0.41, v: 0.39 } } as const
+/** After the last beat the counter climbs to the record number in this many seconds. */
+export const COUNT_SECONDS = 2.2
+
+export type HeartState = { beats: number; lastAt: number | null }
+export const HEART_START: HeartState = { beats: 0, lastAt: null }
+
+/** A tap at `nowMs`: one more beat, unless it is too soon after the last one or all eight are done. */
+export function heartBeat(state: HeartState, nowMs: number): HeartState {
+  if (!Number.isFinite(nowMs) || state.beats >= HEARTBEATS) return state
+  if (state.lastAt !== null && nowMs - state.lastAt < HEART_MIN_GAP_MS) return state
+  return { beats: state.beats + 1, lastAt: nowMs }
+}
+
+export const heartComplete = (s: HeartState): boolean => s.beats >= HEARTBEATS
+/** 0 (grey, 22) .. 1 (alive, 23): one equal step per beat. */
+export const aliveMix = (s: HeartState): number => clamp01(s.beats / HEARTBEATS)
+/** How loud the hooves are: silent at the first beat, growing to full with the last. */
+export const hoofLevel = (s: HeartState): number => clamp01((s.beats - 1) / (HEARTBEATS - 1))
 
 /** The record population in millions, read from the saiga's 2025 fact in animals.json ("... a record 4.1 million."). */
 export function recordFact(): { fact: Fact; millions: number } | null {
@@ -125,8 +156,8 @@ export function recordFact(): { fact: Fact; millions: number } | null {
   return Number.isFinite(millions) && millions > 0 ? { fact, millions } : null
 }
 
-/** "2.3 million": the counter climbs with the herd and ends exactly on the fact's own number. */
-export function herdCounterText(progress: number, millions: number): string {
+/** "2.3 million": the counter climbs and ends exactly on the fact's own number (never shown early). */
+export function recordCounterText(progress: number, millions: number): string {
   const p = clamp01(progress)
   const value = p >= 1 ? millions : Math.floor(millions * p * 10) / 10
   return `${value.toFixed(1)} million`

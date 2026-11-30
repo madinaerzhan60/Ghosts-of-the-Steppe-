@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { uki } from "../src/guide/ukiColors.ts";
 import { PRIMARY_COUNT, SMILE_S, createAnimator, poke, smile, smileAmount, stepAnimator } from "../src/guide/ukiAnimator.ts";
-import { HALL_HEIGHT_PX, OWL_H, WELCOME_HEIGHT, baseScale, hallTarget, planTarget } from "../src/guide/ukiLayout.ts";
+import { HALL_HEIGHT, HALL_MIN_PX, OWL_H, PHONE_HEIGHT, WELCOME_HEIGHT, baseScale, hallHeightPx, hallTarget, planTarget } from "../src/guide/ukiLayout.ts";
 import { MAX_FLAP_DEG, featherAngle, flapAngles, wingPose, type FlapMode } from "../src/guide/motion/flap.ts";
 import {
   BLUSH, BODY, COVERTS_INNER, COVERTS_OUTER, DRAW_BOTTOM, DRAW_TOP, EAR_LEFT_PATH, EYE, HEAD, LANTERN_PIVOT, REST_TIP_ANGLES,
@@ -184,16 +184,20 @@ test("the happy eye is an upward curve (^): its middle is higher than its ends",
   assert.ok(yMid < y0! && yMid < y1!);
 });
 
-test("size: at most 22% of the screen height at the welcome, 120 px in the hall", () => {
+test("size: at most 22% of the screen height at the welcome; in the hall 22% (at least 160 px), 18% on phones", () => {
   assert.equal(WELCOME_HEIGHT, 0.22);
-  assert.equal(HALL_HEIGHT_PX, 120);
+  assert.equal(HALL_HEIGHT, 0.22);
+  assert.equal(HALL_MIN_PX, 160);
+  assert.equal(PHONE_HEIGHT, 0.18);
   for (const vp of [{ w: 1280, h: 800 }, { w: 1920, h: 1080 }, { w: 390, h: 800 }, { w: 800, h: 1200 }]) {
-    const welcome = planTarget({ stage: "speak", doorOpen: 0, vp, subtitleTop: 0.82, side: 0 })!;
+    const welcome = planTarget({ stage: "speak", doorOpen: 0, vp, subtitleTop: 0.82, hall: null })!;
     assert.ok((OWL_H * baseScale(vp) * welcome.k) / vp.h <= 0.22 + 1e-9, `welcome too big on ${vp.w}x${vp.h}`);
-    const door = planTarget({ stage: "fly", doorOpen: 0, vp, subtitleTop: 0.82, side: 0 })!;
+    const door = planTarget({ stage: "fly", doorOpen: 0, vp, subtitleTop: 0.82, hall: null })!;
     assert.ok((OWL_H * baseScale(vp) * door.k) / vp.h <= 0.22, "at the doors");
-    const hall = hallTarget(vp, 0);
-    assert.ok(Math.abs(OWL_H * baseScale(vp) * hall.k - 120) < 0.5, `hall height on ${vp.w}x${vp.h}`);
+    const hall = hallTarget(vp, null, null);
+    const expected = vp.w <= 640 ? vp.h * 0.18 : Math.max(160, vp.h * 0.22);
+    assert.equal(hallHeightPx(vp), expected);
+    assert.ok(Math.abs(OWL_H * baseScale(vp) * hall.k - expected) < 0.5, `hall height on ${vp.w}x${vp.h}`);
   }
   assert.equal(OWL_H, DRAW_BOTTOM - DRAW_TOP);
 });

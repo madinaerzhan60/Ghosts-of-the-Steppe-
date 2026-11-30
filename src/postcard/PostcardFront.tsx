@@ -19,6 +19,7 @@ export function PostcardFront({ data }: { data: PostcardData }) {
           </li>
         ))}
       </ul>
+      <p className="pc-front-note">{data.frontNote}</p>
     </>
   )
 }

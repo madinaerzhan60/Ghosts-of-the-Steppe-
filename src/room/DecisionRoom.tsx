@@ -2,7 +2,9 @@ import type { CSSProperties } from 'react'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { animalColor } from '../content/animalColor'
 import { REDUCED_MOTION } from '../config/quality'
-import { setLeopardEnding } from '../postcard/endingStore'
+import { setLeopardEnding, setTrapPhotoTaken } from '../postcard/endingStore'
+import { trapOffered } from './trapTimeline'
+import { CameraTrap } from './CameraTrap'
 import { chapterLive, titleElapsed } from './chapterLive'
 import { titleEndSeconds, titleTotalSeconds } from './chapterTimeline'
 import { DecisionCards } from './DecisionCards'
@@ -37,12 +39,25 @@ export function DecisionRoom({ onExit }: { /** Opened from the hall: lets the vi
   const mood = epilogue(flow.choices)
   const index = flow.phase === 'choosing' || flow.phase === 'title' ? flow.choices.length : flow.choices.length - 1
 
+  // Autumn, rangers and camera traps (B): the visitor sets the trap before the reaction is told.
+  // 'offer' = the button is up, 'running' = the trap is at work, 'done' = the photo is on the scene, 'skipped'.
+  const offered = trapOffered(flow.phase, flow.choices)
+  const [trap, setTrap] = useState<'offer' | 'running' | 'done' | 'skipped'>('offer')
+  const trapKey = `${flow.phase}-${flow.choices.length}`
+  const [trapFor, setTrapFor] = useState(trapKey)
+  if (trapFor !== trapKey) {
+    setTrapFor(trapKey)
+    setTrap('offer')
+  }
+  const trapWaiting = offered && (trap === 'offer' || trap === 'running')
+
   // The lines on screen now. Silence and the ending have none.
   const lines = useMemo<readonly string[] | null>(() => {
     switch (flow.phase) {
       case 'prologue':
         return ROOM_TEXT.prologue
       case 'reacting':
+        if (trapWaiting) return null // the reaction is told once the trap has done its work
         return ROOM_TEXT.decisions[index]!.reaction[flow.choices[flow.choices.length - 1] as Choice]
       case 'epilogue':
         return silent ? null : ROOM_TEXT.epilogue[mood]
@@ -51,7 +66,7 @@ export function DecisionRoom({ onExit }: { /** Opened from the hall: lets the vi
       default:
         return null
     }
-  }, [flow, index, mood, silent])
+  }, [flow, index, mood, silent, trapWaiting])
 
   // Each season opens with its chapter title. It ends by itself (a timer) or when the visitor skips it.
   const titleTimer = useRef<number | undefined>(undefined)
@@ -116,7 +131,7 @@ export function DecisionRoom({ onExit }: { /** Opened from the hall: lets the vi
   }, [flow.phase])
 
   const choose = useCallback((choice: Choice) => dispatch({ type: 'choose', choice }), [])
-  const waiting = flow.phase === 'prologue' || flow.phase === 'reacting'
+  const waiting = flow.phase === 'prologue' || (flow.phase === 'reacting' && !trapWaiting)
 
   return (
     <StoryScene story={story}>
@@ -129,6 +144,25 @@ export function DecisionRoom({ onExit }: { /** Opened from the hall: lets the vi
         </p>
 
         {flow.phase === 'choosing' && <DecisionCards key={index} index={index} onChoose={choose} />}
+
+        {offered && (trap === 'running' || trap === 'done') && (
+          <CameraTrap
+            onDone={() => {
+              setTrap('done')
+              setTrapPhotoTaken(true)
+            }}
+          />
+        )}
+        {offered && trap === 'offer' && (
+          <div className="room-trap__offer">
+            <button type="button" className="room-button room-button--primary" autoFocus onClick={() => setTrap('running')}>
+              {ROOM_TEXT.cameraTrap.set}
+            </button>
+            <button type="button" className="room-skip room-trap__skip" onClick={() => setTrap('skipped')}>
+              {ROOM_TEXT.cameraTrap.skipStep}
+            </button>
+          </div>
+        )}
 
         {flow.phase !== 'ending' && (
           <LeopardLine

@@ -223,6 +223,7 @@ export function UkiArt({ svgRef, onPoke }: Props) {
         {/* Lantern on a short string, swings from the toes. Its own small glow is the only one. */}
         <g data-rig="lantern">
           <g
+            className="uki-lantern"
             transform={`translate(${LANTERN_PIVOT.x} ${LANTERN_PIVOT.y}) scale(${LANTERN_SCALE}) translate(-300 -448)`}
           >
             <path d="M300,448C299,462 301,474 300,488" stroke={uki.feather} strokeOpacity={0.7} strokeWidth={2.4} fill="none" strokeLinecap="round" />

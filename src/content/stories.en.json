@@ -92,15 +92,19 @@
     }
   },
   "interactions": {
-    "lantern": {
-      "title": "Hold the lantern",
-      "hint": "Press and hold. The fog lifts while the light is on.",
-      "reduced": "Light the lantern"
+    "memory": {
+      "title": "The last memory",
+      "hint": "Move the lantern. See what was here.",
+      "move": "Move the lantern",
+      "reduced": "See what was here",
+      "outro": "I did not vanish in one night. One day, simply, no one saw me again."
     },
-    "herd": {
-      "title": "Bring the herd back",
-      "hint": "Drag across the steppe. Saigas run along your path and stay.",
-      "reduced": "Bring the herd back"
+    "heartbeat": {
+      "title": "Heartbeat of the steppe",
+      "hint": "Tap to give her heart a beat.",
+      "beat": "Heartbeat",
+      "reduced": "Wake her heart",
+      "beats": "{n} of {total} heartbeats"
     },
     "sea": {
       "title": "Clean the sea",

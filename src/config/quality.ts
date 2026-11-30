@@ -36,4 +36,3 @@ export const FIREFLIES = LIGHT_MODE ? 50 : 140
 export const TITLE_POINTS = LIGHT_MODE ? 3_000 : 6_000
 
 // Lit lanterns in the hall: every lit animal is a particle ghost (within MAX_POINTS_PER_GHOST).
-export const HALL_GHOST_POINTS = LIGHT_MODE ? 3_000 : 9_000

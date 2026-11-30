@@ -35,6 +35,8 @@ export type Assets = {
   finale: CanvasImageSource
   seal: CanvasImageSource
   stamps: Record<StampId, CanvasImageSource>
+  /** The camera trap photo, when the visitor took it. */
+  trap?: CanvasImageSource | null
 }
 
 export type Deps = {
@@ -148,6 +150,14 @@ export function drawFront(ctx: CanvasRenderingContext2D, r: Rect, data: Postcard
       ctx.globalAlpha = 1
     }
   })
+
+  // The small line at the very bottom: "A museum that hopes to never exist."
+  ctx.textAlign = 'center'
+  ctx.fillStyle = palette.lamp
+  ctx.globalAlpha = 0.85
+  ctx.font = `17px ${MONO}`
+  ctx.fillText(data.frontNote, r.x + r.width / 2, r.y + r.height - 11)
+  ctx.globalAlpha = 1
   ctx.restore()
 }
 
@@ -179,7 +189,9 @@ export function drawBack(ctx: CanvasRenderingContext2D, r: Rect, data: PostcardD
   for (; size >= 22; size -= 2) {
     ctx.font = `400 ${size}px ${HAND}`
     lines = paragraphs.map((p) => wrapText(ctx, p, colWidth))
-    const count = lines.reduce((n, l) => n + l.length, 0) + 2
+    ctx.font = `400 ${Math.round(size * 0.82)}px ${HAND}`
+    const hopeLines = wrapText(ctx, data.letter.hope, colWidth).length
+    const count = lines.reduce((n, l) => n + l.length, 0) + 2 + hopeLines * 0.85 + 1
     if (count * size * 1.3 + 100 <= r.height - 80) break
   }
   const lineHeight = size * 1.3
@@ -206,6 +218,16 @@ export function drawBack(ctx: CanvasRenderingContext2D, r: Rect, data: PostcardD
   ctx.fill(new Path2D(PAW_PATH))
   ctx.restore()
 
+  // The line of hope, under the letter and its paw print.
+  ctx.font = `400 ${Math.round(size * 0.82)}px ${HAND}`
+  ctx.globalAlpha = 0.85
+  let hy = y + paw + 26
+  for (const line of wrapText(ctx, data.letter.hope, colWidth)) {
+    ctx.fillText(line, left, hy)
+    hy += lineHeight * 0.85
+  }
+  ctx.globalAlpha = 1
+
   // A thin line between the letter and the right side.
   const dividerX = r.x + r.width * 0.66
   ctx.strokeStyle = 'rgba(34,48,90,0.25)'
@@ -225,6 +247,24 @@ export function drawBack(ctx: CanvasRenderingContext2D, r: Rect, data: PostcardD
   ctx.drawImage(assets.seal, -sealSize / 2, -sealSize / 2, sealSize, sealSize)
   ctx.restore()
 
+  // The camera trap photo, a small print turned 5 degrees, between the seal and the small print.
+  if (assets.trap) {
+    const pw = 176
+    const ph = pw / 1.5
+    const border = 9
+    ctx.save()
+    ctx.translate(r.x + r.width * 0.83, r.y + r.height * 0.565)
+    ctx.rotate((5 * Math.PI) / 180)
+    ctx.shadowColor = 'rgba(34,48,90,0.3)'
+    ctx.shadowBlur = 12
+    ctx.shadowOffsetY = 4
+    ctx.fillStyle = palette.snow
+    ctx.fillRect(-pw / 2 - border, -ph / 2 - border, pw + 2 * border, ph + 2 * border + 10)
+    ctx.shadowColor = 'transparent'
+    ctx.drawImage(assets.trap, -pw / 2, -ph / 2, pw, ph)
+    ctx.restore()
+  }
+
   // The small print: the museum and the date, then the address.
   ctx.textAlign = 'center'
   ctx.fillStyle = postcard.ink
@@ -232,7 +272,7 @@ export function drawBack(ctx: CanvasRenderingContext2D, r: Rect, data: PostcardD
   ctx.font = `19px ${MONO}`
   const rightWidth = r.width * 0.3
   const rightX = r.x + r.width * 0.83
-  let fy = r.y + r.height * 0.66
+  let fy = r.y + r.height * (assets.trap ? 0.74 : 0.66)
   for (const line of wrapText(ctx, data.footer, rightWidth)) {
     ctx.fillText(line, rightX, fy)
     fy += 28
@@ -274,10 +314,12 @@ export function drawPostcard(ctx: CanvasRenderingContext2D, data: PostcardData, 
 
 /** Loads what the drawing needs, draws it, and returns the canvas (PNG_SIZE). */
 export async function renderPostcard(data: PostcardData, deps: Deps): Promise<CanvasLike> {
-  const texts = [data.name, data.title, data.letter.salutation, ...data.letter.paragraphs, data.footer, data.url, script.postcard.game]
-  const [finale, seal, ...stamps] = await Promise.all([
+  const texts = [data.name, data.title, data.letter.salutation, ...data.letter.paragraphs, data.letter.hope, data.frontNote, data.footer, data.url, script.postcard.game]
+  const [finale, seal, trap, ...stamps] = await Promise.all([
     deps.loadImage(FINALE_IMAGE),
     deps.loadImage(sealDataUrl()),
+    // A photo that fails to load is simply left off the card.
+    data.trapPhoto ? deps.loadImage(data.trapPhoto).catch(() => null) : null,
     ...data.stamps.map((s) => deps.loadImage(s.src)),
     deps.loadFonts(texts),
   ])
@@ -285,6 +327,7 @@ export async function renderPostcard(data: PostcardData, deps: Deps): Promise<Ca
     finale: finale!,
     seal: seal!,
     stamps: Object.fromEntries(data.stamps.map((s, i) => [s.id, stamps[i]!])) as Assets['stamps'],
+    trap: (trap as CanvasImageSource | null) ?? null,
   }
   const canvas = deps.createCanvas(PNG_SIZE.width, PNG_SIZE.height)
   const ctx = canvas.getContext('2d')

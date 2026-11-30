@@ -16,6 +16,9 @@ export type Season = (typeof SEASONS)[number]
 
 export const STORY_DIR = '/story/leopard/'
 
+/** The camera trap's photo (autumn, choice B): a print dropped onto the scene, and a small extra on the postcard. */
+export const TRAP_PHOTO = `${STORY_DIR}04-autumn-b-trap.webp`
+
 /** Scenes that have a looping video next to the image. */
 const WITH_VIDEO = new Set([
   '01-prologue', '02-spring', '03-summer', '04-autumn', '05-winter',
@@ -34,7 +37,11 @@ export const SCENE_IDS: readonly string[] = [
   ...Object.values(END),
 ]
 
-export type SceneFiles = { image: string; video: string | null; depth: string | null }
+/**
+ * The files of a scene. `poster` is the first frame of the video, 16:9: it is the picture under the video
+ * and the video's own `poster`, so nothing jumps when the video fades in (null = no video).
+ */
+export type SceneFiles = { image: string; video: string | null; depth: string | null; poster: string | null }
 
 /** The files of a scene. `video` and `depth` are null when the scene has none. */
 export function sceneFiles(id: string): SceneFiles {
@@ -42,6 +49,7 @@ export function sceneFiles(id: string): SceneFiles {
     image: `${STORY_DIR}${id}.webp`,
     video: WITH_VIDEO.has(id) ? `${STORY_DIR}${id}.mp4` : null,
     depth: WITH_DEPTH.has(id) ? `${STORY_DIR}${id}-depth.png` : null,
+    poster: WITH_VIDEO.has(id) ? `${STORY_DIR}${id}-poster.webp` : null,
   }
 }
 

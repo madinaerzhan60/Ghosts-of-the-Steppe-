@@ -1,5 +1,5 @@
 import { animalSceneFiles, animalSceneIds, FINALE_SCENE_FILES } from '../room/story/animalStories.ts' // with extension: the tests run it in Node
-import { SCENE_IDS, sceneFiles } from '../room/story/storyScenes.ts'
+import { SCENE_IDS, sceneFiles, TRAP_PHOTO } from '../room/story/storyScenes.ts'
 
 /**
  * What the loading screen waits for, and what is fetched quietly afterwards. Pure: lists and rules
@@ -21,7 +21,7 @@ export const FONT_FACES = ['96px Forum', '48px "PT Mono"', '16px "Golos Text"'] 
 /** After this long the opening starts anyway, ms. */
 export const LOAD_DEADLINE_MS = 15_000
 
-type SceneFile = { id: string; image: string; video: string | null }
+type SceneFile = { id: string; image: string; video: string | null; poster: string | null }
 
 /** Every story scene: the leopard's (with its -a / -b variants), the three animals', and the finale. */
 export function allScenes(): SceneFile[] {
@@ -32,7 +32,8 @@ export function allScenes(): SceneFile[] {
   return [...leopard, ...animals, { id: 'finale', ...FINALE_SCENE_FILES }]
 }
 
-export const storyImageUrls = (): string[] => allScenes().map((s) => s.image)
+/** The pictures: every still, the poster (first video frame) of every scene that has a video, and the camera trap's photo. */
+export const storyImageUrls = (): string[] => [...allScenes().flatMap((s) => (s.poster ? [s.image, s.poster] : [s.image])), TRAP_PHOTO]
 
 export function firstVideoUrls(): string[] {
   const scenes = allScenes()

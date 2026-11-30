@@ -147,6 +147,17 @@ function subscribe(l: () => void) {
   return () => listeners.delete(l)
 }
 
+/**
+ * The hall's audio context and master gain (which already follows "sound on" and the mute button),
+ * so other quiet hall sounds can join it. Null until the first gesture has enabled sound.
+ */
+export function hallAudio(): { ctx: AudioContext; master: GainNode } | null {
+  return graph ? { ctx: graph.ctx, master: graph.master } : null
+}
+
+/** Listen for sound being enabled or muted. */
+export const subscribeSound = subscribe
+
 /** True when sound is audible (enabled by a gesture and not muted). */
 export function useSoundOn(): boolean {
   return useSyncExternalStore(subscribe, () => state.enabled && !state.muted)

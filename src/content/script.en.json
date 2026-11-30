@@ -79,13 +79,18 @@
   },
   "hall": {
     "come": "Come.",
-    "comeNamed": "Come, {name}."
+    "comeNamed": "Come, {name}.",
+    "walk": "Scroll to walk with me. I'll stop at every case.",
+    "idle": "Can you hear the steppe?"
   },
   "postcard": {
     "game": "Ghosts of the Steppe",
     "footer": "Night Museum of the Steppe",
     "dear": "Dear {name},",
     "dearNoName": "Dear human,",
+    "hope": "We hope that one day, children won't need a museum to see us.",
+    "frontNote": "A museum that hopes to never exist.",
+    "trapAlt": "The camera trap photo you took of the snow leopard",
     "flip": "Flip",
     "saving": "Saving…",
     "saveFailed": "Could not save the picture. Please try again.",

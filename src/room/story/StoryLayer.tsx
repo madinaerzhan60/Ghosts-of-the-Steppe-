@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { DataTexture, MirroredRepeatWrapping, Texture, type ShaderMaterial } from 'three'
 import { REDUCED_MOTION } from '../../config/quality'
 import { loadScene, type SceneAssets } from './storyAssets'
-import { IMAGE_ZOOM_MAX, IMAGE_ZOOM_MIN } from './storyMotion'
+import { pictureZoom } from './storyMotion'
 
 /** Crossfade between scenes, seconds. */
 export const CROSSFADE_S = 1.2
@@ -12,9 +12,6 @@ export const CROSSFADE_S = 1.2
  * Scenes with a video are drawn by a plain <video> element on top (StoryVideo), so this plane keeps
  * their picture still at 1.0 underneath. A tiny overshoot at the edge shows mirrored pixels.
  */
-const BASE_ZOOM = IMAGE_ZOOM_MIN
-const BREATH_ZOOM = IMAGE_ZOOM_MAX - IMAGE_ZOOM_MIN
-const BREATH_PERIOD_S = 24
 
 const vertexShader = /* glsl */ `
   varying vec2 vUv;
@@ -128,13 +125,8 @@ export function StoryLayer({ id, instant = false, onSettled }: Props) {
     u.uImageAspect!.value = assets.image.naturalWidth / Math.max(1, assets.image.naturalHeight)
     u.uScreenAspect!.value = size.width / Math.max(1, size.height)
 
-    // Pictures breathe, 1.0 -> 1.03 and back. A scene with a video stays still (the video is on top).
-    if (REDUCED_MOTION || assets.video) {
-      u.uZoom!.value = 1
-      return
-    }
-    const breath = 0.5 - 0.5 * Math.cos((2 * Math.PI * now) / BREATH_PERIOD_S)
-    u.uZoom!.value = BASE_ZOOM + BREATH_ZOOM * breath
+    // Pictures breathe, 1.0 -> 1.03 and back. A scene with a video stays at exactly 1.0 (its poster, under the video).
+    u.uZoom!.value = pictureZoom(!!assets.video, REDUCED_MOTION, now)
   })
 
   return (
