@@ -1,7 +1,7 @@
 import { useGLTF } from '@react-three/drei'
 
 /** Animal models in public/models (see public/models/CREDITS.md). */
-export type ModelId = 'tiger' | 'cheetah' | 'snow-leopard' | 'horse' | 'seal' | 'saiga'
+export type ModelId = 'tiger' | 'snow-leopard' | 'seal' | 'saiga'
 
 export type ModelConfig = {
   url: string
@@ -14,9 +14,7 @@ export type ModelConfig = {
 
 export const MODELS: Record<ModelId, ModelConfig> = {
   tiger: { url: '/models/tiger.glb', headToMinusX: false },
-  cheetah: { url: '/models/cheetah.glb', headToMinusX: false },
   'snow-leopard': { url: '/models/snow-leopard.glb', headToMinusX: false },
-  horse: { url: '/models/horse.glb', headToMinusX: false },
   seal: { url: '/models/seal.glb', headToMinusX: false },
   saiga: { url: '/models/saiga.glb', headToMinusX: true },
 }

@@ -1,0 +1,65 @@
+import { Canvas } from '@react-three/fiber'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { LIGHT_MODE } from '../../config/quality'
+import { ParallaxDriver } from './ParallaxDriver'
+import { keepOnly, loadScene } from './storyAssets'
+import { StoryLayer } from './StoryLayer'
+import { StoryParticles } from './StoryParticles'
+import type { Story } from './storyScenes'
+import { useParallaxInput } from './useParallaxInput'
+import './story.css'
+
+type Layer = { id: string; key: number }
+type Stack = { shown: string; layers: Layer[]; count: number }
+
+/**
+ * The snow leopard's story as full-screen illustrated scenes: a WebGL plane per scene (video and
+ * depth map when there are any), crossfading in 1.2 s, with season particles on top and a darker,
+ * colder look for harmful (A) scenes. Only the scene on screen and the next ones are loaded.
+ * The story's text and cards go in `children`, above the picture.
+ */
+export function StoryScene({ story, children }: { story: Story; children?: ReactNode }) {
+  const { id, season, bad, next } = story
+  useParallaxInput()
+
+  // A new scene goes on top of the stack and fades in; the ones below stay until it has.
+  const [stack, setStack] = useState<Stack>({ shown: id, layers: [{ id, key: 0 }], count: 0 })
+  if (stack.shown !== id) {
+    const count = stack.count + 1
+    setStack({ shown: id, layers: [...stack.layers.slice(-2), { id, key: count }], count })
+  }
+  const settle = useCallback((key: number) => {
+    setStack((s) => (s.layers[0]?.key === key ? s : { ...s, layers: s.layers.filter((l) => l.key >= key) }))
+  }, [])
+
+  // Keep the scenes on screen and the next ones; let go of the rest. Warm up the next ones.
+  const layerCount = stack.layers.length
+  const wanted = [...stack.layers.map((l) => l.id), ...next].join('|')
+  useEffect(() => {
+    const ids = wanted.split('|').filter(Boolean)
+    keepOnly(new Set(ids))
+    for (const n of ids.slice(layerCount)) loadScene(n).catch(() => undefined)
+  }, [wanted, layerCount])
+
+  return (
+    <div className={bad ? 'story is-bad' : 'story'} data-scene={id}>
+      <Canvas
+        flat
+        frameloop="always"
+        dpr={LIGHT_MODE ? 1 : [1, 1.5]}
+        gl={{ antialias: false, powerPreference: 'high-performance' }}
+        className="story__canvas"
+      >
+        <ParallaxDriver />
+        {stack.layers.map((layer, i) => (
+          <StoryLayer key={layer.key} id={layer.id} instant={i === 0 && layer.key === 0} onSettled={() => settle(layer.key)} />
+        ))}
+      </Canvas>
+      <div className="story__tint" />
+      <div className="story__vignette" />
+      <StoryParticles season={season} />
+      <div className="story__shade" />
+      {children}
+    </div>
+  )
+}

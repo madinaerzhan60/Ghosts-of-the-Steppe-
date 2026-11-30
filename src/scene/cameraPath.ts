@@ -9,7 +9,7 @@ import { CASES, CORRIDOR, EYE_HEIGHT, HALF_WIDTH, STOP_DISTANCE, STOP_SHIFT } fr
 /** Pages of scrolling for the opening (title -> doors -> inside). */
 export const OPENING_PAGES = 5
 /** Pages of scrolling for the hall walk. */
-export const HALL_PAGES = 9
+export const HALL_PAGES = 6
 export const TOTAL_PAGES = OPENING_PAGES + HALL_PAGES
 
 /** Opening fractions (of OPENING_PAGES). */

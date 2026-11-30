@@ -72,7 +72,7 @@ test("the steps run in order: cracks, glass fades, statue breaks, ghost gathers"
 beforeEach(() => resetAwake());
 
 const LINE = { text: "Hello.", color: "#9fe8ff" };
-const IDS = ["case-1", "case-2", "case-3", "case-4", "case-5", "case-6"];
+const IDS = ["case-1", "case-2", "case-3", "case-4"];
 
 test("clicking a stone case starts waking and locks the hall; it ends as a ghost with the panel open", () => {
   assert.equal(getPhase("case-3"), "stone");

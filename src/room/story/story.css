@@ -1,0 +1,176 @@
+/* The illustrated scenes of the snow leopard story. Colors come from the shared palette variables. */
+
+.story {
+  position: fixed;
+  inset: 0;
+  z-index: 50; /* above the hall and its interface, like the old 3D room */
+  background: var(--color-background);
+  animation: story-in 2s ease both;
+}
+
+@keyframes story-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.story__canvas,
+.story__particles,
+.story__tint,
+.story__vignette,
+.story__shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.story__canvas {
+  display: block;
+}
+
+/* Soft vignette on every scene; harmful (A) scenes get a darker one and a colder tint. */
+.story__vignette {
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    transparent 55%,
+    color-mix(in srgb, var(--color-background) 45%, transparent) 100%
+  );
+  transition: opacity 1.2s ease;
+}
+
+.story.is-bad .story__vignette {
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    transparent 38%,
+    color-mix(in srgb, var(--color-background) 80%, transparent) 100%
+  );
+}
+
+.story__tint {
+  background: var(--color-ridgeNear);
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.story.is-bad .story__tint {
+  opacity: 0.32;
+}
+
+/* The caption sits on a soft dark gradient, so it reads on any picture. */
+.story__shade {
+  top: auto;
+  height: 52%;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--color-background) 88%, transparent) 0%,
+    color-mix(in srgb, var(--color-background) 60%, transparent) 45%,
+    transparent 100%
+  );
+}
+
+/* ---------- chapter title ---------- */
+
+.story .story-title {
+  position: absolute;
+  top: 16%;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-family: 'Forum', Georgia, serif;
+  font-size: clamp(48px, 9vw, 120px);
+  line-height: 1;
+  color: var(--animal);
+  text-shadow:
+    0 0 18px color-mix(in srgb, var(--animal) 70%, transparent),
+    0 0 48px color-mix(in srgb, var(--animal) 45%, transparent),
+    0 0 3px var(--color-background);
+  pointer-events: none;
+}
+
+/* ---------- caption: a storybook line at the bottom ---------- */
+
+.story .room-line {
+  min-height: 5.2em;
+}
+
+.story .room-line__beat {
+  max-width: 44rem;
+  text-shadow:
+    0 1px 3px var(--color-background),
+    0 0 14px var(--color-background);
+}
+
+.story .room-line__row {
+  color: var(--color-lamp);
+  font-size: clamp(21px, 2.7vw, 30px);
+}
+
+.story .room-line--guide .room-line__row {
+  color: var(--color-uki);
+}
+
+.story .room-line__who {
+  color: var(--color-ghost);
+}
+
+/* ---------- decision cards: paper, warm ---------- */
+
+.story .room-decision__prompt {
+  color: var(--color-lamp);
+  text-shadow:
+    0 1px 3px var(--color-background),
+    0 0 18px var(--color-background);
+}
+
+.story .room-decision__season {
+  color: var(--color-ghost);
+}
+
+.story .room-card {
+  color: var(--color-background);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-lamp) 96%, white) 0%, var(--color-lamp) 100%);
+  border: 1px solid color-mix(in srgb, var(--color-ghost) 70%, var(--color-background));
+  border-radius: 6px;
+  box-shadow:
+    0 6px 22px color-mix(in srgb, var(--color-background) 70%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--color-lamp) 25%, transparent),
+    inset 0 0 22px color-mix(in srgb, var(--color-ghost) 22%, transparent);
+  backdrop-filter: none;
+  font-family: 'Forum', Georgia, serif;
+}
+
+.story .room-card:hover,
+.story .room-card:focus-visible {
+  background: var(--color-lamp);
+  border-color: var(--color-ghost);
+  box-shadow:
+    0 8px 28px color-mix(in srgb, var(--color-background) 75%, transparent),
+    0 0 26px color-mix(in srgb, var(--color-ghost) 55%, transparent),
+    inset 0 0 26px color-mix(in srgb, var(--color-ghost) 30%, transparent);
+}
+
+.story .room-card__key {
+  color: color-mix(in srgb, var(--color-background) 65%, var(--color-lamp));
+}
+
+.story .room-card__title {
+  font-size: clamp(19px, 2.1vw, 23px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story {
+    animation-duration: 0.01s;
+  }
+  .story__vignette,
+  .story__tint {
+    transition-duration: 0.01s;
+  }
+}

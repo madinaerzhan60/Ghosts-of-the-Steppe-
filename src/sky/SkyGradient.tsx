@@ -1,5 +1,7 @@
-import { useMemo } from 'react'
-import { BackSide, Color } from 'three'
+import { useFrame } from '@react-three/fiber'
+import { useMemo, useRef } from 'react'
+import { BackSide, Color, SRGBColorSpace } from 'three'
+import { skyColors } from '../room/skyMood'
 import { palette } from '../theme/palette'
 
 const RADIUS = 58 // inside the camera's far plane (60), behind stars, moon and ridges
@@ -30,8 +32,14 @@ const fragmentShader = /* glsl */ `
   }
 `
 
-/** The sky: a vertical gradient dome. Lives inside SkyDome, so it follows the camera. */
-export function SkyGradient() {
+/** Smallest change of mood worth rewriting the colors for. */
+const MOOD_EPSILON = 1e-4
+
+/**
+ * The sky: a vertical gradient dome. Lives inside SkyDome, so it follows the camera.
+ * With `live`, the colors follow its `mood` (-1 cold .. +1 warm); without it the sky is the palette's.
+ */
+export function SkyGradient({ live }: { live?: { mood: number } }) {
   const uniforms = useMemo(
     () => ({
       uTop: { value: new Color(palette.skyTop) },
@@ -41,6 +49,16 @@ export function SkyGradient() {
     }),
     [],
   )
+  const drawn = useRef(NaN)
+  useFrame(() => {
+    if (!live || Math.abs(live.mood - drawn.current) < MOOD_EPSILON) return
+    drawn.current = live.mood
+    const c = skyColors(live.mood)
+    // Same conversion as `new Color('#rrggbb')`, written in place (no allocation per frame).
+    uniforms.uTop.value.setRGB(c.top[0], c.top[1], c.top[2], SRGBColorSpace)
+    uniforms.uMid.value.setRGB(c.mid[0], c.mid[1], c.mid[2], SRGBColorSpace)
+    uniforms.uHorizon.value.setRGB(c.horizon[0], c.horizon[1], c.horizon[2], SRGBColorSpace)
+  })
   return (
     <mesh renderOrder={-3} frustumCulled={false}>
       <sphereGeometry args={[RADIUS, 32, 16]} />

@@ -6,8 +6,11 @@ import { SkyDome } from '../sky/SkyDome'
 import { SkyGradient } from '../sky/SkyGradient'
 import { ModelErrorBoundary } from '../scene/ModelErrorBoundary'
 import { MODELS } from '../scene/models'
+import { REDUCED_MOTION } from '../config/quality'
 import { palette } from '../theme/palette'
 import type { RoomState } from './decisions'
+import { ChapterTitle } from './ChapterTitle'
+import { ChapterTitleFade } from './ChapterTitleFade'
 import { CityLights } from './CityLights'
 import { CubGhost } from './CubGhost'
 import { Footprints } from './Footprints'
@@ -17,7 +20,9 @@ import { LeopardRock } from './LeopardRock'
 import { CityHaze } from './CityHaze'
 import { RoomCamera } from './RoomCamera'
 import { RoomDirector } from './RoomDirector'
+import { seasonTitle } from './seasonTitle'
 import { SlopeTerrain } from './SlopeTerrain'
+import { skyLive } from './skyLive'
 
 // Teal-blue haze over the far slope.
 const HAZE = new Color(palette.background).lerp(new Color(palette.fog), 0.22)
@@ -28,7 +33,8 @@ const MOON_AZ = (12 * Math.PI) / 180
 const MOON_DIR = new Vector3(Math.sin(MOON_AZ) * Math.cos(MOON_EL), Math.sin(MOON_EL), -Math.cos(MOON_AZ) * Math.cos(MOON_EL))
 
 /** The night slope above the city: terrain, rock, city lights, ibex and the leopard ghost. */
-export function RoomScene({ target }: { target: RoomState }) {
+export function RoomScene({ target, season }: { target: RoomState; /** The season whose chapter title is showing (0..3), or null. */ season: number | null }) {
+  const title = season === null ? null : seasonTitle(season)
   return (
     <>
       <color attach="background" args={[palette.background]} />
@@ -38,10 +44,11 @@ export function RoomScene({ target }: { target: RoomState }) {
       <RoomDirector target={target} />
       <RoomCamera />
       <SkyDome>
-        <SkyGradient />
+        <SkyGradient live={skyLive} />
         <Moon direction={MOON_DIR} scale={0.6} />
       </SkyDome>
       <Stars />
+      {title !== null && (REDUCED_MOTION ? <ChapterTitleFade key={title} text={title} /> : <ChapterTitle key={title} text={title} />)}
       <SlopeTerrain />
       <LeopardRock />
       <CityLights />

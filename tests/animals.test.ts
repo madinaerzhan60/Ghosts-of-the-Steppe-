@@ -73,9 +73,9 @@ test("every animal has its own glow color, and no two animals share one", () => 
   assert.equal(colors.size, raw.length);
 });
 
-test("the six hall animals are all there, in case order", () => {
+test("the four hall animals are all there, in case order", () => {
   const ids = [...raw].sort((a, b) => a.caseIndex - b.caseIndex).map((a) => a.id);
-  assert.deepEqual(ids, ["turan-tiger", "cheetah", "snow-leopard", "przewalski-horse", "caspian-seal", "saiga"]);
+  assert.deepEqual(ids, ["turan-tiger", "saiga", "snow-leopard", "caspian-seal"]);
 });
 
 test("every animal has a wakeLine in English; TODO lines are hidden from visitors", () => {

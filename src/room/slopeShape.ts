@@ -15,6 +15,8 @@ export function surfaceY(x: number, z: number): number {
 export const LAYOUT = {
   /** Camera position and look target. */
   camera: { x: 0, y: -0.3, z: 11, targetX: -0.8, targetY: 1.2, targetZ: -2 },
+  /** Chapter titles hang in the sky above the far slope (below the moon, clear of the leopard). */
+  title: { x: -0.8, y: 6.5, z: -14, width: 11 },
   /** The leopard's rock. */
   rock: { x: -2.2, z: -1.5 },
   /** The leopard's body length, metres. */

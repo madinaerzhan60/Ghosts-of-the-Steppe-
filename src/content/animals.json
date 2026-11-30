@@ -46,16 +46,24 @@
     }
   },
   {
-    "id": "cheetah",
+    "id": "saiga",
     "name": {
-      "en": "Cheetah"
+      "en": "Saiga"
     },
     "state": "forgotten",
     "caseIndex": 1,
-    "facts": [],
-    "color": "#ff9e8a",
+    "facts": [
+      {
+        "year": 2024,
+        "text": {
+          "en": "In the early 2000s the saiga was listed as critically endangered. In 2024 the people who saved it won the Earthshot Prize."
+        },
+        "source": "https://astanatimes.com/?p=102616"
+      }
+    ],
+    "color": "#ffd166",
     "wakeLine": {
-      "en": "TODO: the line the cheetah says when it wakes"
+      "en": "TODO: the line the saiga says when it wakes"
     }
   },
   {
@@ -113,42 +121,24 @@
     }
   },
   {
-    "id": "przewalski-horse",
-    "name": {
-      "en": "Przewalski's horse"
-    },
-    "state": "forgotten",
-    "caseIndex": 3,
-    "facts": [],
-    "color": "#c9b8ff",
-    "wakeLine": {
-      "en": "TODO: the line the przewalski's horse says when it wakes"
-    }
-  },
-  {
     "id": "caspian-seal",
     "name": {
       "en": "Caspian seal"
     },
     "state": "forgotten",
-    "caseIndex": 4,
-    "facts": [],
+    "caseIndex": 3,
+    "facts": [
+      {
+        "year": 2024,
+        "text": {
+          "en": "The Caspian seal lives only in the Caspian Sea. In autumn 2024, almost 2,000 dead seals were found on the coast of Mangystau."
+        },
+        "source": "https://caspianpost.com/kazakhstan/kazakhstan-to-establish-nature-reserve-for-caspian-seal-conservation"
+      }
+    ],
     "color": "#5ee6d0",
     "wakeLine": {
       "en": "TODO: the line the caspian seal says when it wakes"
-    }
-  },
-  {
-    "id": "saiga",
-    "name": {
-      "en": "Saiga"
-    },
-    "state": "forgotten",
-    "caseIndex": 5,
-    "facts": [],
-    "color": "#ffd166",
-    "wakeLine": {
-      "en": "TODO: the line the saiga says when it wakes"
     }
   }
 ]

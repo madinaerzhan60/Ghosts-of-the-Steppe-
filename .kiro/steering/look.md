@@ -39,8 +39,6 @@ The color lives in `src/content/animals.json` (`"color"`). Use it for the animal
 | Turan tiger | `#ff8a3d` (fire orange) |
 | Snow leopard (and cub) | `#9fe8ff` (icy cyan-white) |
 | Saiga | `#ffd166` (gold) |
-| Cheetah | `#ff9e8a` (rose gold) |
-| Przewalski's horse | `#c9b8ff` (silver-lilac) |
 | Caspian seal | `#5ee6d0` (aqua) |
 
 ## Fonts
