@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadAnimals } from "../src/content/loadAnimals.ts";
-import { cardModel, CARD_SIZE, spiritSlots } from "../src/finale/cardModel.ts";
 import { fundActions } from "../src/finale/finaleActions.ts";
 import { anySceneFiles, FINALE_SCENE_ID, FINALE_STORY } from "../src/room/story/animalStories.ts";
 import script from "../src/content/script.en.json" with { type: "json" };
@@ -46,27 +45,4 @@ test("an animal without a fund, or with a link that is not https, gets no action
   const noFund = { ...base, id: "x", fund: undefined };
   const badUrl = { ...base, id: "y", fund: { name: { en: "Fund" }, url: "http://example.com" } };
   assert.deepEqual(fundActions([noFund, badUrl]), []);
-});
-
-test("the card: 4 animals, each in its own color, with the text from the brief", () => {
-  const model = cardModel(animals, { title: script.finale.cardTitle, game: script.finale.cardGame });
-  assert.equal(model.title, "I remembered 4 spirits of the steppe");
-  assert.equal(model.game, "Ghosts of the Steppe");
-  assert.equal(model.text, "I remembered 4 spirits of the steppe — Ghosts of the Steppe");
-  assert.equal(model.spirits.length, 4);
-  assert.deepEqual(
-    model.spirits.map((s) => s.color),
-    ["#ff8a3d", "#ffd166", "#9fe8ff", "#5ee6d0"], // tiger, saiga, snow leopard, seal: the case order
-  );
-  for (const spirit of model.spirits) {
-    assert.equal(spirit.color, animals.find((a) => a.id === spirit.id)!.color);
-  }
-});
-
-test("the card is a 1080 x 1350 portrait and the lanterns fit across it", () => {
-  assert.deepEqual(CARD_SIZE, { width: 1080, height: 1350 });
-  const xs = spiritSlots(4);
-  assert.deepEqual(xs, [135, 405, 675, 945]);
-  assert.deepEqual(spiritSlots(0), []);
-  for (const x of xs) assert.ok(x > 0 && x < CARD_SIZE.width);
 });

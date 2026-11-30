@@ -11,7 +11,7 @@ export function OpeningDirector() {
     const stage = getStage()
     const o = openingLive.opening
 
-    if (stage === 'title' && o >= OPENING.titleEnd) advanceStage('walk')
+    if (stage === 'title' && o >= OPENING.titleEnd - 0.004) advanceStage('name') // the walk waits for Üki's question
     else if (stage === 'walk' && o >= OPENING.doors - 0.004) advanceStage('arrive')
     else if (stage === 'open' && openingLive.doorOpen >= 0.6) advanceStage('enter')
     else if (stage === 'enter' && o >= OPENING.inside - 0.01) advanceStage('hall')

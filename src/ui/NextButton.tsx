@@ -6,7 +6,7 @@ import { useCanStep, walkNext, walkPrevious } from '../walk/walkInput'
 import './nextButton.css'
 
 /** Moments with nothing to step to (Üki appearing, flying, the doors opening). */
-const WAITING: readonly Stage[] = ['arrive', 'fly', 'open']
+const WAITING: readonly Stage[] = ['name', 'arrive', 'fly', 'open']
 
 /**
  * "Back" and "Next": walk to the previous or next resting point (one stop at a time), or

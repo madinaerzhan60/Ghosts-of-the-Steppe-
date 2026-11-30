@@ -41,5 +41,14 @@ export function caseIntroLine(animalId: string): ScriptLine | null {
 /** The finale's lines and buttons. English only. */
 export const FINALE = en.finale
 
+/** The name question at the start (Üki asks what the animals should call the visitor). English only. */
+export const NAME_UI = en.name
+
+/** Üki's "Come." and "Come, {name}." in the hall. English only. */
+export const HALL_LINES = en.hall
+
+/** The postcard: titles, the cub's letters, button words. English only. */
+export const POSTCARD = en.postcard
+
 /** Hall buttons. English only. */
 export const HALL_UI = en.ui

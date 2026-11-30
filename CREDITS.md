@@ -17,6 +17,13 @@ and converted into particle ghosts.
 
 Story illustrations generated with ChatGPT (OpenAI); animated with Google Flow (Veo).
 
+## Postcard
+
+| Asset | File | Author | License |
+| --- | --- | --- | --- |
+| Round stamps (tiger, snow leopard, saiga, seal) | `public/postcard/stamp-*.webp` (originals in `source-art/postcard/`) | Author and tool to be confirmed by the project owner | To be confirmed |
+| Üki's wax seal, paw print | drawn in code (`src/postcard/`) | This project | This project |
+
 ## Fonts
 
 | Font | Author | License |
@@ -24,6 +31,7 @@ Story illustrations generated with ChatGPT (OpenAI); animated with Google Flow (
 | Forum | Denis Masharov | SIL Open Font License 1.1 |
 | Golos Text | Paratype | SIL Open Font License 1.1 |
 | PT Mono | Paratype | SIL Open Font License 1.1 |
+| Caveat (the postcard's handwriting) | Impallari Type | SIL Open Font License 1.1 |
 
 ## Sounds
 

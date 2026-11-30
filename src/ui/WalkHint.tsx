@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSoundEnabled } from '../audio/ambience'
 import { LANG } from '../content/lang'
 import opening from '../content/opening.json' with { type: 'json' }
+import { useStage } from '../opening/openingStore'
 import { useWalkStarted } from '../walk/walkInput'
 import { isTouchDevice, walkHintText } from './hintText'
 import './walkHint.css'
@@ -16,6 +17,7 @@ const SHOW_AFTER_MS = 2500
  */
 export function WalkHint() {
   const walking = useWalkStarted()
+  const stage = useStage()
   const soundOn = useSoundEnabled()
   const [ready, setReady] = useState(false)
   const [touch] = useState(isTouchDevice)
@@ -25,7 +27,7 @@ export function WalkHint() {
     return () => window.clearTimeout(id)
   }, [])
 
-  const visible = ready && !walking
+  const visible = ready && !walking && stage === 'title'
   return (
     <div className={visible ? 'walk-hint is-visible' : 'walk-hint'} aria-hidden={!visible}>
       <p className="walk-hint__main">{walkHintText(touch, LANG)}</p>

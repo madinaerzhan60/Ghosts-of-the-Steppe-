@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { FINALE } from '../content/script'
 import { STORY_UI } from '../content/loadStories'
+import { Postcard } from '../postcard/Postcard'
 import { palette } from '../theme/palette'
 import { beatSeconds } from '../room/captionTiming'
 import { LeopardLine } from '../room/LeopardLine'
 import { FINALE_STORY } from '../room/story/animalStories'
 import { StoryScene } from '../room/story/StoryScene'
-import { FinaleCard } from './FinaleCard'
 import './finale.css'
 
 type Props = {
@@ -16,7 +16,7 @@ type Props = {
 
 /**
  * The finale: the story scene seen through the window, with its three caption lines one after
- * another and a Continue button (Skip jumps ahead), then the last card over the blurred scene.
+ * another and a Continue button (Skip jumps ahead), then the postcard over the blurred scene.
  */
 export function FinaleRoom({ onExit }: Props) {
   const [ending, setEnding] = useState(false)
@@ -57,7 +57,7 @@ export function FinaleRoom({ onExit }: Props) {
           </button>
         )}
 
-        {ending && <FinaleCard onAgain={onExit} />}
+        {ending && <Postcard onAgain={onExit} />}
       </div>
     </StoryScene>
   )

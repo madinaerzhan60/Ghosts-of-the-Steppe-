@@ -26,7 +26,9 @@ export function CameraRig() {
     const doors = OPENING.doors * OPENING_PAGES
     // Once the doors are open the walk still waits at the threshold: only the Enter button
     // (or the open door) carries the visitor in. Scrolling, keys and clicks cannot.
-    if (!stageAtLeast(stage, 'enter')) setWalkLimits(0, doors)
+    // At the end of the title Üki asks for a name: the walk waits there until it is answered.
+    if (!stageAtLeast(stage, 'walk')) setWalkLimits(0, OPENING.titleEnd * OPENING_PAGES)
+    else if (!stageAtLeast(stage, 'enter')) setWalkLimits(0, doors)
     else if (!stageAtLeast(stage, 'hall')) setWalkLimits(doors, getEntered() ? TOTAL_PAGES : doors)
     else setWalkLimits(OPENING_PAGES, TOTAL_PAGES)
     if (getEntered() && !rig.current.entering) {

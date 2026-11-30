@@ -94,6 +94,7 @@ export function planTarget({ stage, doorOpen, vp, subtitleTop, side }: PlanInput
   const door = { x: vp.w * DOOR_SCREEN.x, y: vp.h * DOOR_SCREEN.y }
   switch (stage) {
     case 'title':
+    case 'name': // Üki asks the name himself, with the small Üki of the question panel
     case 'walk':
       return null
     case 'arrive':
