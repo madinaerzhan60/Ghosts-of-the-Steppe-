@@ -64,12 +64,56 @@
       "Some are gone. Some are coming back. Some still need us.",
       "Remembering is the first step. Here is the next one."
     ],
+    "unlockNamed": "You remembered all of them. Come, {name}.",
     "enter": "Step through the window",
     "actionsTitle": "Ways to help",
-    "save": "Save your card",
-    "again": "Walk the hall again",
-    "cardTitle": "I remembered {n} spirits of the steppe",
-    "cardGame": "Ghosts of the Steppe"
+    "save": "Save postcard",
+    "again": "Walk again"
+  },
+  "name": {
+    "question": "Before we go in… what should the animals call you?",
+    "label": "Your name (optional)",
+    "placeholder": "Your name",
+    "enter": "Enter",
+    "skip": "Skip"
+  },
+  "hall": {
+    "come": "Come.",
+    "comeNamed": "Come, {name}."
+  },
+  "postcard": {
+    "game": "Ghosts of the Steppe",
+    "footer": "Night Museum of the Steppe",
+    "dear": "Dear {name},",
+    "dearNoName": "Dear human,",
+    "flip": "Flip",
+    "saving": "Saving…",
+    "saveFailed": "Could not save the picture. Please try again.",
+    "flipLabel": "Flip the postcard",
+    "frontLabel": "Postcard, front",
+    "backLabel": "Postcard, back",
+    "titles": {
+      "bright": "Guardian of the Mountains",
+      "middle": "Keeper of Hope",
+      "faded": "Keeper of Memories"
+    },
+    "letters": {
+      "bright": [
+        "I am grown now. I walk the trails my mother taught me, and the snow remembers my steps.",
+        "You let us stay, and I have not forgotten.",
+        "One day I will teach a cub of my own, and I will tell it about you."
+      ],
+      "middle": [
+        "My mother stayed. I went to look for mountains without lights.",
+        "I have not found them yet, but I keep walking, because someone remembered us.",
+        "If you ever look up at a dark ridge, I may be looking back."
+      ],
+      "faded": [
+        "It is quiet here now. Our tracks are few, and the snow covers them quickly.",
+        "But you came, and you remembered us. A name that is remembered does not go out.",
+        "Please keep us in your memory, and tell someone."
+      ]
+    }
   },
   "ui": {
     "light": "Light the lantern",

@@ -28,7 +28,10 @@ export function StoryFactsCard({ animalId, onBack }: Props) {
   }, [onBack])
 
   if (!animal) return null
-  const sceneSources = [...new Set((getStory(animalId)?.scenes ?? []).flatMap((s) => (s.source ? [s.source] : [])))]
+  // The story's own sources, minus the one that is already the fund link below (no duplicate).
+  const sceneSources = [...new Set((getStory(animalId)?.scenes ?? []).flatMap((s) => (s.source ? [s.source] : [])))].filter(
+    (url) => url !== animal.fund?.url,
+  )
   return (
     <section className="story-facts" role="dialog" aria-modal="true" aria-labelledby="story-facts-title">
       <h2 id="story-facts-title" className="story-facts__title">

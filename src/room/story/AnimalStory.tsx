@@ -4,8 +4,11 @@ import { getStory, STORY_UI } from '../../content/loadStories'
 import { beatSeconds } from '../captionTiming'
 import { LeopardLine } from '../LeopardLine'
 import { animalStoryFor } from './animalStories'
+import { UkiBuddy } from '../../guide/UkiBuddy'
 import { DidYouKnowCard } from './DidYouKnowCard'
 import { factForScene } from './didYouKnow'
+import { interactionFor } from './interactions/interactionLogic'
+import { StoryInteraction } from './interactions/StoryInteraction'
 import { StoryFactsCard } from './StoryFactsCard'
 import { StoryScene } from './StoryScene'
 import { loadAnimals } from '../../content/loadAnimals'
@@ -18,8 +21,10 @@ type Props = {
 }
 
 /**
- * A short linear story: scene 1, 2, 3 (each with its caption lines appearing word by word and a
+ * A short linear story: scene 1, 2, 3 (each with its caption lines appearing word by word and ONE
  * Continue button; Skip jumps to the end), then a facts card over the blurred last scene.
+ * Three scenes have a small interaction (see interactions/): the tiger's lantern, the saiga herd and
+ * the seal's sea. It comes before the caption (tiger, saiga) or after it (seal) and can be skipped.
  */
 export function AnimalStory({ animalId, onExit }: Props) {
   const story = getStory(animalId)
@@ -27,6 +32,14 @@ export function AnimalStory({ animalId, onExit }: Props) {
   const [index, setIndex] = useState(0)
   const [ending, setEnding] = useState(false)
   const name = loadAnimals().find((a) => a.id === animalId)?.name.en ?? ''
+  const scene = story?.scenes[index]
+  const sceneId = scene?.id ?? ''
+  const captionDone = beatSeconds(scene?.lines ?? [])
+
+  // The scene whose interaction is finished (or skipped), and the scene whose caption has been read.
+  const [finished, setFinished] = useState<string | null>(null)
+  const [captionRead, setCaptionRead] = useState<string | null>(null)
+  const inter = ending ? null : interactionFor(sceneId)
 
   const toFacts = useCallback(() => {
     setIndex(last)
@@ -36,6 +49,13 @@ export function AnimalStory({ animalId, onExit }: Props) {
     if (index >= last) toFacts()
     else setIndex(index + 1)
   }, [index, last, toFacts])
+
+  // After an interaction that follows its caption (the seal), the story goes straight on.
+  const captionFirst = !!inter?.captionFirst
+  const finish = () => {
+    if (captionFirst) next()
+    else setFinished(sceneId)
+  }
 
   // Escape skips to the facts (the card handles Escape itself).
   useEffect(() => {
@@ -47,20 +67,34 @@ export function AnimalStory({ animalId, onExit }: Props) {
     return () => window.removeEventListener('keydown', onKey)
   }, [ending, toFacts])
 
-  if (!story) return null
-  const scene = story.scenes[index]!
-  const lines = ending ? null : scene.lines
-  const fact = ending ? null : factForScene(scene.id)
-  const captionDone = beatSeconds(scene.lines)
+  // The interaction that follows its caption starts when the caption has been read.
+  useEffect(() => {
+    if (!captionFirst || !sceneId) return
+    const id = window.setTimeout(() => setCaptionRead(sceneId), (captionDone + 0.6) * 1000)
+    return () => window.clearTimeout(id)
+  }, [captionFirst, sceneId, captionDone])
+
+  if (!story || !scene) return null
+  const interacting = !!inter && finished !== sceneId && (!inter.captionFirst || captionRead === sceneId)
+  // Tiger and saiga: the caption waits for the interaction. Seal: the caption is first.
+  const showCaption = !ending && (!inter || inter.captionFirst || finished === sceneId)
+  // One Continue per scene, in the caption area. The seal goes on by itself after its interaction.
+  const showContinue = showCaption && !inter?.captionFirst
+  const fact = showCaption ? factForScene(scene.id) : null
 
   return (
     <StoryScene story={animalStoryFor(animalId, index)} blurred={ending}>
       <div className="room-ui" style={{ '--animal': animalColor(animalId) } as CSSProperties}>
-        {!ending && <LeopardLine lines={lines} speaker={name} />}
+        {interacting && inter && <StoryInteraction key={`interaction-${scene.id}`} kind={inter.kind} onComplete={finish} onSkip={finish} />}
+        {inter?.kind === 'lantern' && !ending && (
+          <UkiBuddy at={{ x: 0.12, y: 0.74 }} height={Math.min(150, window.innerHeight * 0.22)} happy={finished === sceneId} />
+        )}
 
-        {!ending && (
+        {showCaption && <LeopardLine lines={scene.lines} speaker={name} />}
+
+        {showContinue && (
           <button
-            key={scene.id}
+            key={`continue-${scene.id}`}
             type="button"
             className="room-button room-continue"
             // Appears once the last line has started; focus follows so keyboard visitors keep their place.
@@ -72,7 +106,7 @@ export function AnimalStory({ animalId, onExit }: Props) {
           </button>
         )}
 
-        {fact && <DidYouKnowCard key={scene.id} fact={fact} delaySeconds={captionDone + 0.8} />}
+        {fact && <DidYouKnowCard key={`know-${scene.id}`} fact={fact} delaySeconds={captionDone + 0.8} />}
 
         {!ending && (
           <button type="button" className="story-skiplink" onClick={toFacts}>

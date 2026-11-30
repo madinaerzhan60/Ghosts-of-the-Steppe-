@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react'
 /**
  * Üki's welcome, as a state machine (forward only):
  *  title  – 0–20% of the opening walk: the title glows, then fades; the whisper line
+ *  name   – at 20% the walk waits: Üki asks what the animals should call the visitor (Enter or Skip)
  *  walk   – 20–60%: walking toward the museum through the grass
  *  arrive – at 60% the walk stops; two amber eyes open above the doors and Üki gathers
  *  speak  – Üki speaks three lines (click / scroll / key / Next for the next line)
@@ -11,7 +12,7 @@ import { useSyncExternalStore } from 'react'
  *  enter  – scrolling again carries the visitor into the hall (60–100%)
  *  hall   – the museum walk (cases) takes over
  */
-export const STAGES = ['title', 'walk', 'arrive', 'speak', 'fly', 'open', 'enter', 'hall'] as const
+export const STAGES = ['title', 'name', 'walk', 'arrive', 'speak', 'fly', 'open', 'enter', 'hall'] as const
 export type Stage = (typeof STAGES)[number]
 
 const state = {

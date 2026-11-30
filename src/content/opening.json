@@ -44,5 +44,9 @@
   "enter": {
     "en": "Enter",
     "ru": "Войти"
+  },
+  "loading": {
+    "en": "Waking the museum…",
+    "ru": "Музей просыпается…"
   }
 }

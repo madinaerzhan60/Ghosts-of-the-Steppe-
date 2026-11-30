@@ -1,0 +1,304 @@
+/* The postcard: a card that flips in 3D and leans toward the pointer. Sizes use the card's own width
+   (cqw), so the writing grows and shrinks with it; the saved picture (postcardImage.ts) uses the same
+   proportions. Colors come from the shared palette variables. */
+
+.postcard-view {
+  position: relative;
+  box-sizing: border-box;
+  width: min(44rem, 100%);
+  max-height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: max(2vh, 12px) 12px max(2vh, 12px);
+  color: var(--color-lamp);
+  font-family: 'Golos Text', system-ui, sans-serif;
+  animation: pc-in 1.4s ease both;
+}
+
+@keyframes pc-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pc-stage {
+  width: min(100%, 38rem, calc((100vh - 17rem) * 1.5));
+  perspective: 1400px;
+}
+
+.pc-lean {
+  transition: transform 0.35s ease-out;
+  transform-style: preserve-3d;
+}
+
+.pc-flip {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  transform-style: preserve-3d;
+  transition: transform 0.8s cubic-bezier(0.5, 0, 0.2, 1);
+  cursor: pointer;
+}
+
+.pc-flip.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.pc-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: 0 14px 28px color-mix(in srgb, var(--color-background) 65%, transparent);
+  container-type: inline-size;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.pc-back {
+  transform: rotateY(180deg);
+}
+
+/* A filter on the flipping element would flatten the 3D, so the shadow sits on the faces. */
+
+/* ---------- front ---------- */
+
+.pc-picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+.pc-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, color-mix(in srgb, var(--color-background) 58%, transparent) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 45%, transparent 45%, color-mix(in srgb, var(--color-background) 50%, transparent) 100%);
+  pointer-events: none;
+}
+
+.pc-name,
+.pc-title {
+  position: absolute;
+  left: 4cqw;
+  right: 4cqw;
+  margin: 0;
+  text-align: center;
+  color: var(--color-lamp);
+  text-shadow:
+    0 0 1.8cqw color-mix(in srgb, var(--color-background) 85%, transparent),
+    0 0 0.4cqw color-mix(in srgb, var(--color-background) 70%, transparent);
+}
+
+.pc-name {
+  top: 42%;
+  font-family: 'Caveat', 'Segoe Script', cursive;
+  font-weight: 700;
+  font-size: 14cqw;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pc-title {
+  top: 65%;
+  font-family: 'Forum', Georgia, serif;
+  font-size: 3.8cqw;
+}
+
+.pc-stamps {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4.6%;
+  display: flex;
+  justify-content: center;
+  gap: 3.6cqw;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pc-stamps li {
+  width: 10.4cqw;
+  height: 10.4cqw;
+  filter: grayscale(1) brightness(0.9);
+  opacity: 0.85;
+  transition: filter 0.8s ease;
+}
+
+.pc-stamps li.is-lit {
+  filter: drop-shadow(0 0 1.6cqw var(--glow, var(--color-ghost)));
+  opacity: 1;
+}
+
+.pc-stamps img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+
+/* ---------- back ---------- */
+
+.pc-paper {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 66fr 34fr;
+  color: var(--color-ridgeNear);
+  background-color: var(--color-cream);
+  background-image:
+    radial-gradient(ellipse at 50% 40%, color-mix(in srgb, white 55%, transparent), transparent 70%),
+    radial-gradient(color-mix(in srgb, #6f5238 9%, transparent) 1px, transparent 1.4px),
+    radial-gradient(color-mix(in srgb, #6f5238 7%, transparent) 1px, transparent 1.6px);
+  background-size:
+    100% 100%,
+    7px 7px,
+    11px 11px;
+  background-position:
+    0 0,
+    0 0,
+    3px 5px;
+}
+
+.pc-letter {
+  padding: 5.6cqw 3cqw 4cqw 5.6cqw;
+  font-family: 'Caveat', 'Segoe Script', cursive;
+  border-right: 2px solid color-mix(in srgb, var(--color-ridgeNear) 25%, transparent);
+  margin: 4.4cqw 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  min-width: 0;
+}
+
+.pc-letter p {
+  margin: 0;
+}
+
+.pc-dear {
+  font-weight: 700;
+  font-size: 4.2cqw;
+  line-height: 1.2;
+  margin-bottom: 1cqw !important;
+}
+
+.pc-line {
+  font-size: 3.2cqw;
+  line-height: 1.3;
+  margin-bottom: 0.8cqw !important;
+}
+
+.pc-paw {
+  display: block;
+  width: 7.4cqw;
+  height: 7.4cqw;
+  margin-top: 1.4cqw;
+  fill: var(--color-ridgeNear);
+  opacity: 0.85;
+  transform: rotate(-7deg);
+}
+
+.pc-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6cqw;
+  padding: 3cqw 2.4cqw;
+  text-align: center;
+}
+
+.pc-seal {
+  width: 19cqw;
+  height: 19cqw;
+  transform: rotate(-8deg);
+  overflow: visible;
+}
+
+.pc-footer,
+.pc-url {
+  margin: 0;
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 1.9cqw;
+  line-height: 1.4;
+  opacity: 0.8;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- under the card ---------- */
+
+.pc-flip-button {
+  align-self: center;
+}
+
+.pc-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 10px 14px;
+  width: min(100%, 38rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pc-actions li {
+  display: grid;
+  gap: 1px;
+  padding: 2px 0 2px 10px;
+  border-left: 4px solid var(--color-ghost);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.pc-actions__animal {
+  font-family: 'Forum', Georgia, serif;
+  font-size: 18px;
+}
+
+.pc-actions a {
+  color: var(--color-lamp);
+  text-underline-offset: 3px;
+}
+
+.pc-actions__host {
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.pc-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.pc-error {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-lamp);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .postcard-view {
+    animation-duration: 0.01s;
+  }
+  .pc-flip,
+  .pc-lean {
+    transition-duration: 0.01s;
+  }
+}

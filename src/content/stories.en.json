@@ -6,7 +6,9 @@
     "sceneSource": "Source for the story",
     "soundOn": "Sound on",
     "soundOff": "Sound off",
-    "didYouKnow": "Did you know?"
+    "didYouKnow": "Did you know?",
+    "skipStep": "Skip this step",
+    "cleared": "cleared"
   },
   "stories": {
     "turan-tiger": {
@@ -87,6 +89,23 @@
           ]
         }
       ]
+    }
+  },
+  "interactions": {
+    "lantern": {
+      "title": "Hold the lantern",
+      "hint": "Press and hold. The fog lifts while the light is on.",
+      "reduced": "Light the lantern"
+    },
+    "herd": {
+      "title": "Bring the herd back",
+      "hint": "Drag across the steppe. Saigas run along your path and stay.",
+      "reduced": "Bring the herd back"
+    },
+    "sea": {
+      "title": "Clean the sea",
+      "hint": "Click or swipe each dark patch to clear the water.",
+      "reduced": "Clean the sea"
     }
   }
 }

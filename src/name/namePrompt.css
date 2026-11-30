@@ -1,0 +1,117 @@
+/* Üki asks for a name: a soft panel over the dark steppe, fading in and out slowly. */
+
+.name-prompt {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 16px max(10vh, 48px);
+  pointer-events: none;
+  animation: name-in 1.6s ease both;
+  transition: opacity 0.7s ease;
+}
+
+.name-prompt.is-leaving {
+  opacity: 0;
+}
+
+@keyframes name-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.name-prompt__panel {
+  pointer-events: auto;
+  box-sizing: border-box;
+  width: min(30rem, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 22px 24px;
+  background: color-mix(in srgb, var(--color-background) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-ghost) 45%, transparent);
+  border-radius: 14px;
+  box-shadow: 0 0 34px color-mix(in srgb, var(--color-ghost) 22%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.name-prompt__question {
+  margin: 0;
+  font-family: 'Forum', Georgia, serif;
+  font-size: clamp(20px, 3vw, 26px);
+  line-height: 1.35;
+  text-align: center;
+  color: var(--color-lamp);
+}
+
+.name-prompt__input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  font-family: 'Golos Text', system-ui, sans-serif;
+  font-size: 18px;
+  text-align: center;
+  color: var(--color-lamp);
+  background: color-mix(in srgb, var(--color-background) 80%, var(--color-skyMid));
+  border: 1px solid color-mix(in srgb, var(--color-fog) 55%, transparent);
+  border-radius: 22px;
+}
+
+.name-prompt__input::placeholder {
+  color: color-mix(in srgb, var(--color-lamp) 45%, transparent);
+}
+
+.name-prompt__input:focus-visible {
+  outline: 2px solid var(--color-uki);
+  outline-offset: 2px;
+}
+
+.name-prompt__buttons {
+  display: flex;
+  gap: 12px;
+}
+
+.name-prompt__button {
+  min-height: 44px;
+  padding: 0 26px;
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  color: var(--color-fog);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--color-fog) 45%, transparent);
+  border-radius: 22px;
+  cursor: pointer;
+  transition: border-color 0.6s ease, color 0.6s ease;
+}
+
+.name-prompt__button--primary {
+  color: var(--color-lamp);
+  border-color: color-mix(in srgb, var(--color-ghost) 70%, transparent);
+}
+
+.name-prompt__button:hover:not(:disabled),
+.name-prompt__button:focus-visible {
+  color: var(--color-lamp);
+  border-color: var(--color-ghost);
+}
+
+.name-prompt__button:focus-visible {
+  outline: 2px solid var(--color-uki);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .name-prompt {
+    animation-duration: 0.01s;
+    transition-duration: 0.01s;
+  }
+}

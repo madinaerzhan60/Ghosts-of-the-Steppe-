@@ -1,8 +1,8 @@
 // Writes a Pose onto Üki's SVG groups. Only transform / opacity attributes change: no layout.
 
-import { PRIMARY_COUNT, type Pose } from './ukiAnimator.ts'
+import type { Pose } from './ukiAnimator.ts'
 import { VIEW_H, VIEW_W } from './ukiLayout.ts'
-import { BODY_CENTER, EAR_L_PIVOT, EAR_R_PIVOT, EYE, LANTERN_PIVOT, NECK, TAIL_FEATHERS, TAIL_PIVOT, WRIST } from './ukiShapes.ts'
+import { BODY_CENTER, EAR_L_PIVOT, EAR_R_PIVOT, EYE, LANTERN_PIVOT, NECK, TAIL_FEATHERS, TAIL_PIVOT, wingFanPath } from './ukiShapes.ts'
 
 type Side = 'left' | 'right'
 
@@ -17,8 +17,8 @@ export type Rig = {
   leftEar: SVGGElement
   rightEar: SVGGElement
   wing: Record<Side, SVGGElement>
-  outer: Record<Side, SVGGElement>
-  feathers: Record<Side, SVGGElement[]>
+  /** The one continuous shape of each wing, re-drawn every frame (the bend and the feather fan). */
+  fan: Record<Side, SVGPathElement>
   tail: SVGGElement[]
   pupilL: SVGGElement
   pupilR: SVGGElement
@@ -46,7 +46,6 @@ function get<T extends Element>(svg: SVGSVGElement, name: string): T {
 }
 
 export function collectRig(svg: SVGSVGElement): Rig {
-  const feathers = (side: Side) => Array.from({ length: PRIMARY_COUNT }, (_, i) => get<SVGGElement>(svg, `${side}Feather${i}`))
   return {
     svg,
     w: VIEW_W,
@@ -57,8 +56,7 @@ export function collectRig(svg: SVGSVGElement): Rig {
     leftEar: get(svg, 'leftEar'),
     rightEar: get(svg, 'rightEar'),
     wing: { left: get(svg, 'leftWing'), right: get(svg, 'rightWing') },
-    outer: { left: get(svg, 'leftOuter'), right: get(svg, 'rightOuter') },
-    feathers: { left: feathers('left'), right: feathers('right') },
+    fan: { left: get(svg, 'leftFan'), right: get(svg, 'rightFan') },
     tail: TAIL_FEATHERS.map((_, i) => get<SVGGElement>(svg, `tail${i}`)),
     pupilL: get(svg, 'pupilL'),
     pupilR: get(svg, 'pupilR'),
@@ -103,10 +101,11 @@ export function applyPose(rig: Rig, pose: Pose): void {
   rig.leftEar.setAttribute('transform', rot(pose.earL, EAR_L.x, EAR_L.y))
   rig.rightEar.setAttribute('transform', rot(pose.earR, EAR_R.x, EAR_R.y))
 
+  // Each wing swings from its hidden root; its outer half bends a little behind, as one soft fan.
+  const fan = wingFanPath(pose.wingOuter, pose.feathers)
   for (const side of ['left', 'right'] as const) {
     rig.wing[side].setAttribute('transform', `rotate(${n(pose.wingInner)})`)
-    rig.outer[side].setAttribute('transform', rot(pose.wingOuter, WRIST.x, WRIST.y))
-    rig.feathers[side].forEach((g, i) => g.setAttribute('transform', rot(pose.feathers[i], WRIST.x, WRIST.y)))
+    rig.fan[side].setAttribute('d', fan)
   }
 
   rig.tail.forEach((g, i) => g.setAttribute('transform', rot(pose.tail[i], TAIL_PIVOT.x, TAIL_PIVOT.y)))

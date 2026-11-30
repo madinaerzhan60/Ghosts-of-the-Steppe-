@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { animalColor } from '../content/animalColor'
 import { REDUCED_MOTION } from '../config/quality'
+import { setLeopardEnding } from '../postcard/endingStore'
 import { chapterLive, titleElapsed } from './chapterLive'
 import { titleEndSeconds, titleTotalSeconds } from './chapterTimeline'
 import { DecisionCards } from './DecisionCards'
@@ -86,6 +87,11 @@ export function DecisionRoom({ onExit }: { /** Opened from the hall: lets the vi
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [flow.phase, skipTitle])
+
+  // The postcard at the very end says how the leopard's story ended.
+  useEffect(() => {
+    if (flow.phase === 'epilogue') setLeopardEnding(mood)
+  }, [flow.phase, mood])
 
   // Epilogue: lines, then 3 seconds of silence with only the final image, then Üki.
   useEffect(() => {

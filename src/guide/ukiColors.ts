@@ -11,8 +11,10 @@ export const uki = {
   bodyLight: '#b4936f',
   /** Wings: slightly darker than the body... */
   wing: '#85664c',
-  /** ...with lighter edges. */
+  /** Small covert feathers near the wing root: lighter. */
   wingEdge: '#b9997a',
+  /** Tips of the wing's feathers: slightly darker. */
+  wingTip: '#6b4f38',
   /** Ear tufts: darker tips. */
   tuftTip: '#5f4430',
   /** Belly: soft cream. */

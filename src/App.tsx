@@ -3,7 +3,7 @@ import { Canvas } from '@react-three/fiber'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { enableSound } from './audio/ambience'
 import { LIGHT_MODE } from './config/quality'
-import { caseIntroLine, FINALE, POKE_LINES, type ScriptLine } from './content/script'
+import { caseIntroLine, FINALE, HALL_LINES, POKE_LINES, type ScriptLine } from './content/script'
 import { DevPerf } from './dev/DevPerf'
 import { SPOT, type GuideSpot } from './guide/guideSpots'
 import { UkiGuide } from './guide/UkiGuide'
@@ -13,6 +13,8 @@ import { useWelcomeDialogue } from './guide/useWelcomeDialogue'
 import { FinaleButton } from './finale/FinaleButton'
 import { FinaleRoom } from './finale/FinaleRoom'
 import { CaseActions } from './lantern/CaseActions'
+import { NamePrompt } from './name/NamePrompt'
+import { fillName, getVisitorName } from './name/visitorName'
 import { finaleUnlocked } from './lantern/lanternStore'
 import { ProgressHud } from './lantern/ProgressHud'
 import { useFinaleUnlocked } from './lantern/useLantern'
@@ -36,6 +38,18 @@ const MAX_DPR = 1.5
 const MIN_DPR = 1
 
 setWalkStops(WALK_STOPS)
+
+/** "Come, {name}." with a name, "Come." without. */
+const comeText = () => {
+  const name = getVisitorName()
+  return name ? fillName(HALL_LINES.comeNamed, name) : HALL_LINES.come
+}
+
+/** "You remembered all of them. Come, {name}." with a name, "... Come." without. */
+const unlockText = () => {
+  const name = getVisitorName()
+  return name ? fillName(FINALE.unlockNamed, name) : FINALE.unlock
+}
 
 export default function App() {
   // Adaptive resolution: start at 1.5x, drop toward 1x if the frame rate sags.
@@ -66,7 +80,7 @@ export default function App() {
   useEffect(() => {
     if (!unlocked) return
     const id = window.setTimeout(() => {
-      if (!overlayRef.current) speak({ text: FINALE.unlock })
+      if (!overlayRef.current) speak({ text: unlockText() })
     }, 2200)
     return () => window.clearTimeout(id)
   }, [unlocked, speak])
@@ -93,10 +107,11 @@ export default function App() {
       if (spot === SPOT.welcome) advanceStage('speak') // gathered in front of the visitor
       else if (spot === SPOT.door) advanceStage('open')
       else if (spot === SPOT.inside) return
-      else if (spot >= CASES.length) speak(finaleUnlocked() ? { text: FINALE.unlock } : 'end')
+      else if (spot >= CASES.length) speak(finaleUnlocked() ? { text: unlockText() } : 'end')
       else {
         const intro = caseIntroLine(CASES[spot]!.animal)
-        if (intro) speak(intro)
+        // At the first case Üki leads the way: "Come, {name}." (or just "Come.") before he speaks of it.
+        if (intro) speak(spot === 0 ? { ...intro, text: `${comeText()} ${intro.text}` } : intro)
       }
     },
     [speak],
@@ -140,6 +155,7 @@ export default function App() {
         <UkiGuide speaking={welcome.active || voice.speaking} paused={overlayOpen} onArrive={handleArrive} onPoke={handlePoke} />
         <OpeningAnnouncer />
         <WalkHint />
+        <NamePrompt />
         <NextButton />
         <EnterButton />
         <SoundButton />

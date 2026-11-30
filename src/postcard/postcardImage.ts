@@ -1,0 +1,350 @@
+// Draws the postcard onto a canvas and saves it as one 1080 x 1920 PNG: the front on top, the
+// back below. The same data and the same paths as the card on screen. The drawing needs its
+// pictures and fonts handed in (see `browserDeps`), so the tests can run it with fakes in Node.
+
+import { seededRandom } from '../utils/random.ts'
+import { PAW_BOX, PAW_PATH } from './pawPrint.ts'
+import { postcard } from './postcardColors.ts'
+import { CARD_SIDE, PNG_SIZE, postcardFileName, type PostcardData, type StampId } from './postcardModel.ts'
+import { palette } from '../theme/palette.ts'
+import script from '../content/script.en.json' with { type: 'json' }
+import { waxSealSvg } from './waxSeal.ts'
+
+export const FINALE_IMAGE = '/story/finale/finale.webp'
+
+/** Where the two sides sit in the saved picture. */
+export const FRONT_RECT = { x: 40, y: 230, ...CARD_SIDE } as const
+export const BACK_RECT = { x: 40, y: 1010, ...CARD_SIDE } as const
+/** The game's name above the front. */
+export const HEADLINE_Y = 150
+
+const HAND = 'Caveat, "Segoe Script", "Bradley Hand", cursive'
+const SERIF = 'Forum, Georgia, serif'
+const MONO = '"PT Mono", ui-monospace, monospace'
+
+type Rect = { x: number; y: number; width: number; height: number }
+
+type CanvasLike = {
+  width: number
+  height: number
+  getContext(type: '2d'): CanvasRenderingContext2D | null
+  toBlob?(callback: (blob: Blob | null) => void, type?: string): void
+}
+
+export type Assets = {
+  finale: CanvasImageSource
+  seal: CanvasImageSource
+  stamps: Record<StampId, CanvasImageSource>
+}
+
+export type Deps = {
+  createCanvas: (width: number, height: number) => CanvasLike
+  loadImage: (src: string) => Promise<CanvasImageSource>
+  /** Makes sure the fonts used for these texts are ready before drawing. */
+  loadFonts: (texts: readonly string[]) => Promise<void>
+}
+
+/** Wraps `text` into lines no wider than `maxWidth` (using the font set on `ctx`). */
+export function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  const lines: string[] = []
+  let line = ''
+  for (const word of text.split(' ')) {
+    const next = line ? `${line} ${word}` : word
+    if (line && ctx.measureText(next).width > maxWidth) {
+      lines.push(line)
+      line = word
+    } else line = next
+  }
+  if (line) lines.push(line)
+  return lines
+}
+
+function roundedRect(ctx: CanvasRenderingContext2D, r: Rect, radius: number) {
+  ctx.beginPath()
+  ctx.roundRect(r.x, r.y, r.width, r.height, radius)
+}
+
+/** The image with its colors turned to grey, drawn on a small canvas (works in every browser). */
+function greyscale(image: CanvasImageSource, size: number, createCanvas: Deps['createCanvas']): CanvasLike {
+  const c = createCanvas(size, size)
+  const cx = c.getContext('2d')
+  if (!cx) return c
+  cx.drawImage(image, 0, 0, size, size)
+  const px = cx.getImageData(0, 0, size, size)
+  for (let i = 0; i < px.data.length; i += 4) {
+    const g = 0.3 * px.data[i]! + 0.59 * px.data[i + 1]! + 0.11 * px.data[i + 2]!
+    px.data[i] = px.data[i + 1] = px.data[i + 2] = g * 0.9
+  }
+  cx.putImageData(px, 0, 0)
+  return c
+}
+
+/** The largest font size (from `start` down to `min`) at which `text` fits in `maxWidth`. */
+function fitSize(ctx: CanvasRenderingContext2D, text: string, font: (size: number) => string, start: number, min: number, maxWidth: number): number {
+  let size = start
+  ctx.font = font(size)
+  while (size > min && ctx.measureText(text).width > maxWidth) {
+    size -= 4
+    ctx.font = font(size)
+  }
+  return size
+}
+
+/** The front: the picture with a soft vignette, the name, the title and the four stamps. */
+export function drawFront(ctx: CanvasRenderingContext2D, r: Rect, data: PostcardData, assets: Assets, createCanvas: Deps['createCanvas']): void {
+  ctx.save()
+  roundedRect(ctx, r, 14)
+  ctx.clip()
+  ctx.drawImage(assets.finale, r.x, r.y, r.width, r.height)
+
+  // Soft vignette: the corners and the bottom go deep indigo, so the writing is easy to read.
+  const vignette = ctx.createRadialGradient(r.x + r.width / 2, r.y + r.height * 0.45, r.height * 0.3, r.x + r.width / 2, r.y + r.height * 0.45, r.width * 0.72)
+  vignette.addColorStop(0, 'rgba(15,17,54,0)')
+  vignette.addColorStop(1, 'rgba(15,17,54,0.5)')
+  ctx.fillStyle = vignette
+  ctx.fillRect(r.x, r.y, r.width, r.height)
+  const bottom = ctx.createLinearGradient(0, r.y + r.height * 0.4, 0, r.y + r.height)
+  bottom.addColorStop(0, 'rgba(15,17,54,0)')
+  bottom.addColorStop(1, 'rgba(15,17,54,0.55)')
+  ctx.fillStyle = bottom
+  ctx.fillRect(r.x, r.y, r.width, r.height)
+
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillStyle = postcard.frontText
+  ctx.shadowColor = 'rgba(15,17,54,0.85)'
+  ctx.shadowBlur = 18
+
+  // The name, large, in handwriting. Without a name the game's own name takes its place.
+  const big = data.name || script.postcard.game
+  const size = fitSize(ctx, big, (s) => `700 ${s}px ${HAND}`, 150, 56, r.width - 120)
+  ctx.font = `700 ${size}px ${HAND}`
+  ctx.fillText(big, r.x + r.width / 2, r.y + r.height * 0.6)
+
+  // The title of the leopard's ending, below it.
+  ctx.font = `38px ${SERIF}`
+  ctx.fillText(data.title, r.x + r.width / 2, r.y + r.height * 0.6 + 58)
+  ctx.shadowBlur = 0
+  ctx.shadowColor = 'transparent'
+
+  // The four stamps: lit ones in full color with a soft glow, the others grey.
+  const d = 104
+  const gap = 36
+  const rowWidth = data.stamps.length * d + (data.stamps.length - 1) * gap
+  const sy = r.y + r.height - d - 34
+  data.stamps.forEach((s, i) => {
+    const sx = r.x + (r.width - rowWidth) / 2 + i * (d + gap)
+    const img = assets.stamps[s.id]
+    if (s.lit) {
+      ctx.save()
+      ctx.shadowColor = s.color
+      ctx.shadowBlur = 26
+      ctx.drawImage(img, sx, sy, d, d)
+      ctx.restore()
+      ctx.drawImage(img, sx, sy, d, d)
+    } else {
+      ctx.globalAlpha = 0.85
+      ctx.drawImage(greyscale(img, 128, createCanvas) as unknown as CanvasImageSource, sx, sy, d, d)
+      ctx.globalAlpha = 1
+    }
+  })
+  ctx.restore()
+}
+
+/** The back: cream paper, the cub's letter, a paw print, Üki's wax seal, the date and the address. */
+export function drawBack(ctx: CanvasRenderingContext2D, r: Rect, data: PostcardData, assets: Assets): void {
+  ctx.save()
+  roundedRect(ctx, r, 14)
+  ctx.clip()
+
+  // Cream paper with a soft light in the middle and a fine grain.
+  const paper = ctx.createRadialGradient(r.x + r.width * 0.5, r.y + r.height * 0.4, 40, r.x + r.width * 0.5, r.y + r.height * 0.5, r.width * 0.75)
+  paper.addColorStop(0, '#fbf3e1')
+  paper.addColorStop(1, postcard.paper)
+  ctx.fillStyle = paper
+  ctx.fillRect(r.x, r.y, r.width, r.height)
+  const rand = seededRandom(11)
+  ctx.fillStyle = 'rgba(111,82,56,0.07)'
+  for (let i = 0; i < 1400; i++) ctx.fillRect(r.x + rand() * r.width, r.y + rand() * r.height, 1.6, 1.6)
+
+  // The letter, on the left. The font shrinks a little if a letter is long.
+  const left = r.x + 56
+  const colWidth = r.width * 0.58
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillStyle = postcard.ink
+  const paragraphs = data.letter.paragraphs
+  let size = 34
+  let lines: string[][] = []
+  for (; size >= 22; size -= 2) {
+    ctx.font = `400 ${size}px ${HAND}`
+    lines = paragraphs.map((p) => wrapText(ctx, p, colWidth))
+    const count = lines.reduce((n, l) => n + l.length, 0) + 2
+    if (count * size * 1.3 + 100 <= r.height - 80) break
+  }
+  const lineHeight = size * 1.3
+  let y = r.y + 40 + size * 1.3
+  ctx.font = `700 ${size + 8}px ${HAND}`
+  ctx.fillText(data.letter.salutation, left, y)
+  y += lineHeight * 1.2
+  ctx.font = `400 ${size}px ${HAND}`
+  lines.forEach((para, i) => {
+    para.forEach((line) => {
+      ctx.fillText(line, left, y)
+      y += lineHeight
+    })
+    if (i < lines.length - 1) y += lineHeight * 0.25
+  })
+
+  // The paw-print signature.
+  const paw = 74
+  ctx.save()
+  ctx.translate(left + 6, y + 6)
+  ctx.scale(paw / PAW_BOX, paw / PAW_BOX)
+  ctx.rotate(-0.12)
+  ctx.globalAlpha = 0.85
+  ctx.fill(new Path2D(PAW_PATH))
+  ctx.restore()
+
+  // A thin line between the letter and the right side.
+  const dividerX = r.x + r.width * 0.66
+  ctx.strokeStyle = 'rgba(34,48,90,0.25)'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(dividerX, r.y + 44)
+  ctx.lineTo(dividerX, r.y + r.height - 44)
+  ctx.stroke()
+
+  // Üki's wax seal, turned -8 degrees.
+  const sealSize = 190
+  const cx = r.x + r.width * 0.83
+  const cy = r.y + r.height * 0.3
+  ctx.save()
+  ctx.translate(cx, cy)
+  ctx.rotate((-8 * Math.PI) / 180)
+  ctx.drawImage(assets.seal, -sealSize / 2, -sealSize / 2, sealSize, sealSize)
+  ctx.restore()
+
+  // The small print: the museum and the date, then the address.
+  ctx.textAlign = 'center'
+  ctx.fillStyle = postcard.ink
+  ctx.globalAlpha = 0.8
+  ctx.font = `19px ${MONO}`
+  const rightWidth = r.width * 0.3
+  const rightX = r.x + r.width * 0.83
+  let fy = r.y + r.height * 0.66
+  for (const line of wrapText(ctx, data.footer, rightWidth)) {
+    ctx.fillText(line, rightX, fy)
+    fy += 28
+  }
+  if (data.url) ctx.fillText(data.url, rightX, fy + 14)
+  ctx.globalAlpha = 1
+  ctx.restore()
+}
+
+/** Draws both sides onto one canvas of PNG_SIZE (the page is deep blue-hour indigo around them). */
+export function drawPostcard(ctx: CanvasRenderingContext2D, data: PostcardData, assets: Assets, createCanvas: Deps['createCanvas']): void {
+  const { width: W, height: H } = PNG_SIZE
+  const sky = ctx.createLinearGradient(0, 0, 0, H)
+  sky.addColorStop(0, palette.skyTop)
+  sky.addColorStop(1, palette.background)
+  ctx.fillStyle = sky
+  ctx.fillRect(0, 0, W, H)
+
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillStyle = palette.lamp
+  ctx.font = `64px ${SERIF}`
+  ctx.fillText(script.postcard.game, W / 2, HEADLINE_Y)
+
+  // A soft shadow under each card.
+  for (const r of [FRONT_RECT, BACK_RECT]) {
+    ctx.save()
+    ctx.shadowColor = 'rgba(8,9,30,0.55)'
+    ctx.shadowBlur = 40
+    ctx.shadowOffsetY = 14
+    ctx.fillStyle = postcard.paper
+    roundedRect(ctx, r, 14)
+    ctx.fill()
+    ctx.restore()
+  }
+  drawFront(ctx, FRONT_RECT, data, assets, createCanvas)
+  drawBack(ctx, BACK_RECT, data, assets)
+}
+
+/** Loads what the drawing needs, draws it, and returns the canvas (PNG_SIZE). */
+export async function renderPostcard(data: PostcardData, deps: Deps): Promise<CanvasLike> {
+  const texts = [data.name, data.title, data.letter.salutation, ...data.letter.paragraphs, data.footer, data.url, script.postcard.game]
+  const [finale, seal, ...stamps] = await Promise.all([
+    deps.loadImage(FINALE_IMAGE),
+    deps.loadImage(sealDataUrl()),
+    ...data.stamps.map((s) => deps.loadImage(s.src)),
+    deps.loadFonts(texts),
+  ])
+  const assets: Assets = {
+    finale: finale!,
+    seal: seal!,
+    stamps: Object.fromEntries(data.stamps.map((s, i) => [s.id, stamps[i]!])) as Assets['stamps'],
+  }
+  const canvas = deps.createCanvas(PNG_SIZE.width, PNG_SIZE.height)
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas is not available')
+  drawPostcard(ctx, data, assets, deps.createCanvas)
+  return canvas
+}
+
+function sealDataUrl(): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(waxSealSvg(400))}`
+}
+
+// ---- the browser's side ----
+
+export const browserDeps: Deps = {
+  createCanvas(width, height) {
+    const c = document.createElement('canvas')
+    c.width = width
+    c.height = height
+    return c
+  },
+  loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image()
+      img.onload = () => resolve(img)
+      img.onerror = () => reject(new Error(`Could not load ${src}`))
+      img.src = src
+    })
+  },
+  async loadFonts(texts) {
+    const sample = texts.join(' ')
+    try {
+      await Promise.all([
+        document.fonts.load(`700 100px Caveat`, sample),
+        document.fonts.load(`400 32px Caveat`, sample),
+        document.fonts.load(`38px Forum`, sample),
+        document.fonts.load(`19px "PT Mono"`, sample),
+      ])
+    } catch {
+      // Draw with the fallback fonts rather than not at all.
+    }
+  },
+}
+
+/** Draws the postcard and downloads "ghosts-of-the-steppe-{name}.png". Returns false on failure. */
+export async function savePostcard(data: PostcardData, deps: Deps = browserDeps): Promise<boolean> {
+  try {
+    const canvas = await renderPostcard(data, deps)
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob?.(resolve, 'image/png') ?? resolve(null))
+    if (!blob) return false
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = postcardFileName(data.name)
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
+    return true
+  } catch {
+    return false
+  }
+}

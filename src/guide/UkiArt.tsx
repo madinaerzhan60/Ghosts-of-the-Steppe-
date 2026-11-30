@@ -17,10 +17,12 @@ import {
   HEAD_PATH,
   LANTERN_PIVOT,
   LANTERN_SCALE,
-  PRIMARIES,
   TAIL_FEATHERS,
-  WING_PATH,
-  WING_SCALLOPS,
+  WING_LENGTH,
+  WING_ROOT,
+  COVERTS_INNER,
+  COVERTS_OUTER,
+  wingFanPath,
   happyEyePath,
 } from './ukiShapes'
 
@@ -76,19 +78,18 @@ function Eye({ side, cx }: { side: 'L' | 'R'; cx: number }) {
   )
 }
 
-/** One wing in its own coordinates (shoulder at the origin, pointing toward -x). Mirrored for the right. */
+/**
+ * One wing, a single continuous fan (no hand): root at the origin (hidden behind the body), opening
+ * toward -x, with scalloped feather tips along the trailing edge and lighter covert feathers near
+ * the root. The right wing is the left one mirrored. `ukiRig` re-draws the fan every frame so the
+ * outer half can bend softly; the rest of the wing swings from the root.
+ */
 function Wing({ side }: { side: 'left' | 'right' }) {
   return (
     <g data-rig={`${side}Wing`}>
-      <g data-rig={`${side}Outer`}>
-        {PRIMARIES.map((f, i) => (
-          <g key={i} data-rig={`${side}Feather${i}`}>
-            <path d={f.d} fill={url('feather')} {...LINE} strokeWidth={1.8} />
-          </g>
-        ))}
-      </g>
-      <path d={WING_PATH} fill={url('wing')} {...LINE} />
-      <path d={WING_SCALLOPS} fill="none" stroke={uki.wingEdge} strokeOpacity={0.55} strokeWidth={2.2} strokeLinecap="round" />
+      <path data-rig={`${side}Fan`} d={wingFanPath(0)} fill={url('wing')} {...LINE} />
+      <path d={COVERTS_OUTER} fill={url('covertOuter')} stroke={uki.feather} strokeOpacity={0.25} strokeWidth={1.6} strokeLinejoin="round" />
+      <path d={COVERTS_INNER} fill={url('covertInner')} stroke={uki.feather} strokeOpacity={0.2} strokeWidth={1.4} strokeLinejoin="round" />
     </g>
   )
 }
@@ -120,17 +121,20 @@ export function UkiArt({ svgRef, onPoke }: Props) {
           <stop offset="0.75" stopColor={uki.face} />
           <stop offset="1" stopColor={uki.cream} />
         </radialGradient>
-        {/* Wings: slightly darker than the body, with lighter edges. */}
-        <radialGradient id={ID('wing')} cx="0.45" cy="0.5" r="0.62">
+        {/* Wings: slightly darker than the body, the feather tips darker still (centred on the root). */}
+        <radialGradient id={ID('wing')} gradientUnits="userSpaceOnUse" cx="0" cy="0" r={WING_LENGTH + 6}>
           <stop offset="0" stopColor={uki.wing} />
-          <stop offset="0.7" stopColor={uki.wing} />
-          <stop offset="1" stopColor={uki.wingEdge} />
+          <stop offset="0.55" stopColor={uki.wing} />
+          <stop offset="1" stopColor={uki.wingTip} />
         </radialGradient>
-        <linearGradient id={ID('feather')} x1="1" y1="0" x2="0" y2="0">
-          <stop offset="0" stopColor={uki.wing} />
-          <stop offset="0.7" stopColor={uki.wing} />
-          <stop offset="1" stopColor={uki.wingEdge} />
-        </linearGradient>
+        <radialGradient id={ID('covertOuter')} gradientUnits="userSpaceOnUse" cx="0" cy="0" r="104">
+          <stop offset="0" stopColor={uki.wingEdge} stopOpacity="0.55" />
+          <stop offset="1" stopColor={uki.wingEdge} stopOpacity="0.95" />
+        </radialGradient>
+        <radialGradient id={ID('covertInner')} gradientUnits="userSpaceOnUse" cx="0" cy="0" r="70">
+          <stop offset="0" stopColor={uki.cream} stopOpacity="0.55" />
+          <stop offset="1" stopColor={uki.cream} stopOpacity="0.9" />
+        </radialGradient>
         <linearGradient id={ID('tail')} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={uki.wing} />
           <stop offset="0.7" stopColor={uki.wing} />
@@ -194,11 +198,11 @@ export function UkiArt({ svgRef, onPoke }: Props) {
           ))}
         </g>
 
-        {/* Wings from the shoulders (the right wing is the left one mirrored) */}
-        <g transform="translate(228 354)">
+        {/* Wings first, so the body and head sit on top of the roots (the roots are hidden behind the body) */}
+        <g transform={`translate(${WING_ROOT.left.x} ${WING_ROOT.left.y})`}>
           <Wing side="left" />
         </g>
-        <g transform="translate(372 354) scale(-1 1)">
+        <g transform={`translate(${WING_ROOT.right.x} ${WING_ROOT.right.y}) scale(-1 1)`}>
           <Wing side="right" />
         </g>
 

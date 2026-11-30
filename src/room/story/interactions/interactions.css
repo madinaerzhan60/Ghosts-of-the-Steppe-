@@ -1,0 +1,343 @@
+/* The small interactions of the animal stories: 2D, on top of the picture. Colors come from the palette. */
+
+.room-ui > .story-interaction {
+  position: fixed;
+  inset: 0;
+  pointer-events: none; /* only the controls below take the pointer */
+}
+
+/* The caption stays above the layers (fog, dim water) of an interaction. */
+.story .room-line {
+  position: relative;
+  z-index: 2;
+}
+
+/* ---------- the dock: hint, control and "Skip this step", bottom centre ---------- */
+
+.story-interaction__dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(5vh, 36px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+}
+
+.story-interaction__dock > * {
+  position: relative;
+  z-index: 3;
+  pointer-events: auto;
+}
+
+.story-interaction__hint {
+  margin: 0;
+  max-width: 34ch;
+  text-align: center;
+  font-family: 'Forum', Georgia, serif;
+  font-size: clamp(20px, 2.2vw, 30px);
+  line-height: 1.4;
+  text-wrap: balance;
+  color: var(--color-cream);
+  text-shadow:
+    0 2px 5px var(--color-storyShade),
+    0 0 18px var(--color-storyShade),
+    0 0 42px var(--color-storyShade);
+  animation: story-fade-in 1.2s ease both;
+}
+
+.story-interaction__skip {
+  padding: 6px 4px;
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--color-lamp);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  opacity: 0.75;
+  cursor: pointer;
+  text-shadow: 0 0 8px var(--color-background);
+}
+
+.story-interaction__skip:hover,
+.story-interaction__skip:focus-visible {
+  opacity: 1;
+}
+
+.story-interaction__skip:focus-visible,
+.story-interaction__action:focus-visible,
+.story-interaction__hold:focus-visible,
+.story-blob:focus-visible {
+  outline: 2px solid var(--color-uki);
+  outline-offset: 4px;
+}
+
+.story-interaction__hold,
+.story-interaction__action {
+  min-width: 14rem;
+  min-height: 48px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.story-interaction__hold.is-held {
+  color: var(--color-background);
+  background: var(--color-lamp);
+  box-shadow: 0 0 28px color-mix(in srgb, var(--color-lamp) 70%, transparent);
+}
+
+/* The sea scene keeps its caption at the bottom, so its hint and skip sit higher, under the counter. */
+.story-interaction--sea .story-interaction__dock {
+  bottom: auto;
+  top: 54px;
+}
+
+/* ---------- tiger: fog with a warm hole that grows ---------- */
+
+.story-fog,
+.story-fog-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.story-fog {
+  --r: 10%;
+  --o: 1;
+  opacity: var(--o);
+  background: radial-gradient(
+    circle at 50% 54%,
+    transparent 0%,
+    transparent calc(var(--r) * 0.4),
+    color-mix(in srgb, var(--color-background) 90%, var(--color-fog)) var(--r)
+  );
+}
+
+.story-fog-glow {
+  --g: 0.18;
+  opacity: var(--g);
+  mix-blend-mode: screen;
+  background: radial-gradient(
+    circle at 50% 54%,
+    color-mix(in srgb, var(--color-lamp) 85%, transparent) 0%,
+    color-mix(in srgb, var(--color-ghost) 35%, transparent) 22%,
+    transparent 55%
+  );
+}
+
+/* ---------- saiga: the herd and the counter ---------- */
+
+.story-herd__field {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.story-run {
+  position: absolute;
+  margin: -28px 0 0 -42px;
+  color: color-mix(in srgb, var(--animal, var(--color-ghost)) 65%, var(--color-cream));
+  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--color-background) 70%, transparent));
+  pointer-events: none;
+}
+
+.story-run__go {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: story-run-in 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+@keyframes story-run-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--dir) * -64px));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.story-run__leg--a {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: story-leg 0.32s ease-in-out 3 alternate;
+}
+
+.story-run__leg--b {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: story-leg 0.32s ease-in-out 3 alternate-reverse;
+}
+
+@keyframes story-leg {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+
+.story-herd__counter {
+  position: fixed;
+  z-index: 3;
+  top: max(2.2vh, 14px);
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  font-family: 'Forum', Georgia, serif;
+  color: var(--color-cream);
+  text-shadow: 0 2px 6px var(--color-storyShade), 0 0 22px var(--color-storyShade);
+}
+
+.story-herd__counter strong {
+  font-size: clamp(28px, 4vw, 52px);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.story-herd__counter a {
+  pointer-events: auto;
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--color-uki);
+  text-underline-offset: 3px;
+}
+
+/* ---------- seal: dark patches on the water ---------- */
+
+.story-sea__dim {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--color-background);
+  transition: opacity 1s ease;
+}
+
+.story-sea__field {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.story-blob {
+  position: absolute;
+  padding: 0;
+  margin: 0;
+  color: color-mix(in srgb, var(--color-background) 88%, var(--color-ridgeNear));
+  background: none;
+  border: 0;
+  cursor: pointer;
+  translate: -50% -50%;
+  animation: story-blob-float 6s ease-in-out var(--delay) infinite alternate;
+  touch-action: none;
+}
+
+.story-blob svg path {
+  fill: currentColor;
+  stroke: color-mix(in srgb, var(--color-fog) 70%, transparent);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--color-skyMid) 60%, transparent));
+  transition: opacity 0.6s ease, transform 0.6s ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.story-blob.is-gone {
+  animation: none;
+  pointer-events: none;
+}
+
+.story-blob.is-gone svg path {
+  opacity: 0;
+  transform: scale(1.25);
+}
+
+@keyframes story-blob-float {
+  from {
+    transform: translate(calc(var(--drift) * -1), -3px);
+  }
+  to {
+    transform: translate(var(--drift), 4px);
+  }
+}
+
+.story-bubble {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border: 1.5px solid var(--color-snow);
+  background: color-mix(in srgb, var(--color-fog) 40%, transparent);
+  border-radius: 50%;
+  opacity: 0;
+  animation: story-bubble-up 1.1s ease-out var(--bd) both;
+}
+
+@keyframes story-bubble-up {
+  0% {
+    opacity: 0.9;
+    transform: translate(0, 0) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--bx), -70px) scale(1.2);
+  }
+}
+
+.story-sea__count {
+  position: fixed;
+  z-index: 3;
+  top: max(2.2vh, 14px);
+  left: 50%;
+  margin: 0;
+  transform: translateX(-50%);
+  font-family: 'PT Mono', ui-monospace, monospace;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  color: var(--color-cream);
+  text-shadow: 0 1px 6px var(--color-storyShade);
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .story-herd__counter {
+    top: 64px; /* below the map and the sound switch */
+  }
+  .story-sea__count {
+    top: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-run__go,
+  .story-run__leg--a,
+  .story-run__leg--b,
+  .story-blob,
+  .story-bubble,
+  .story-interaction__hint {
+    animation: none;
+  }
+}
