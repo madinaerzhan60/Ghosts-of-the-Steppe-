@@ -130,11 +130,31 @@ test("the final card has sourced facts for each story animal, and source links a
 
 test("the saiga fact matches its source (Earthshot Prize 2024), without the early-2000s claim", () => {
   const saiga = animals.find((a) => a.id === "saiga")!;
-  assert.equal(saiga.facts.length, 1);
+  assert.equal(saiga.facts.length, 2);
   assert.equal(saiga.facts[0]!.text.en, "In 2024 the people who saved the saiga won the Earthshot Prize.");
   assert.equal(saiga.facts[0]!.year, 2024);
   assert.ok(!saiga.facts[0]!.text.en.includes("2000s"));
   assert.ok(new URL(saiga.facts[0]!.source).protocol === "https:");
+});
+
+test("the saiga's second fact is the 2025 record of 4.1 million, with a source", () => {
+  const saiga = animals.find((a) => a.id === "saiga")!;
+  const record = saiga.facts[1]!;
+  assert.equal(record.year, 2025);
+  assert.equal(record.text.en, "The saiga population reached a record 4.1 million.");
+  assert.ok(new URL(record.source).protocol === "https:");
+});
+
+test("every animal has a fund, so the finale shows 4 action links", () => {
+  assert.equal(animals.length, 4);
+  for (const a of animals) assert.ok(a.fund?.url.startsWith("https://"), `${a.id} has no fund`);
+  assert.equal(animals.find((a) => a.id === "saiga")!.fund!.name.en, "Altyn Dala Conservation Initiative");
+  assert.equal(animals.find((a) => a.id === "caspian-seal")!.fund!.name.en, "Learn about her protected waters (IUCN)");
+});
+
+test("the facts card does not repeat the story's source when it is the fund link", () => {
+  const card = readFileSync(new URL("../src/room/story/StoryFactsCard.tsx", import.meta.url), "utf8");
+  assert.match(card, /url !== animal\.fund\?\.url/);
 });
 
 test("the tiger's Ili river and Balkhash caption has the WWF Ili-Balkhash page (the fund url) as its source", () => {

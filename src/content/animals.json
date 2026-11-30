@@ -59,8 +59,21 @@
           "en": "In 2024 the people who saved the saiga won the Earthshot Prize."
         },
         "source": "https://astanatimes.com/2025/06/kazakhstan-to-donate-1500-saiga-antelopes-to-china-for-species-restoration-effort/"
+      },
+      {
+        "year": 2025,
+        "text": {
+          "en": "The saiga population reached a record 4.1 million."
+        },
+        "source": "https://astanatimes.com/2025/06/kazakhstan-to-donate-1500-saiga-antelopes-to-china-for-species-restoration-effort/"
       }
     ],
+    "fund": {
+      "name": {
+        "en": "Altyn Dala Conservation Initiative"
+      },
+      "url": "https://earthshotprize.org/winners-finalists/altyn-dala-conservation-initiative/"
+    },
     "color": "#ffd166",
     "wakeLine": {
       "en": "Listen… can you hear the herd running?"
@@ -136,6 +149,12 @@
         "source": "https://caspianpost.com/kazakhstan/kazakhstan-to-establish-nature-reserve-for-caspian-seal-conservation"
       }
     ],
+    "fund": {
+      "name": {
+        "en": "Learn about her protected waters (IUCN)"
+      },
+      "url": "https://www.iucn.org/news/marine-and-polar/202112/endangered-caspian-seal-habitat-awarded-important-marine-mammal-area-status"
+    },
     "color": "#5ee6d0",
     "wakeLine": {
       "en": "Is the ice still there?"
