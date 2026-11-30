@@ -273,12 +273,12 @@ test("lantern: pivot pushed to the right makes it lag to the left, and it settle
 
 // ---- layout and behaviour helpers ----
 
-test("welcome: Üki is centred, about 40% of the screen height, above the subtitles", () => {
+test("welcome: Üki is centred, at most 22% of the screen height, above the subtitles", () => {
   const t = planTarget({ stage: "speak", doorOpen: 0, vp: VP, subtitleTop: 0.82, side: 0 })!;
   assert.equal(t.key, "welcome");
   assert.equal(t.x, VP.w / 2);
   const h = OWL_H * baseScale(VP) * t.k;
-  assert.ok(Math.abs(h / VP.h - 0.4) < 0.01);
+  assert.ok(Math.abs(h / VP.h - 0.22) < 0.01);
   assert.ok(t.y + h / 2 <= 0.82 * VP.h);
 });
 

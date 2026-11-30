@@ -19,7 +19,7 @@ import { OWL_W } from './ukiLayout.ts'
 import type { Target } from './ukiLayout.ts'
 import { TAIL_FEATHERS } from './ukiShapes.ts'
 
-export const PRIMARY_COUNT = 6
+export const PRIMARY_COUNT = 4
 const DEG = 180 / Math.PI
 
 type Flight = {
@@ -50,6 +50,8 @@ export type Animator = {
   wing: WingPose
   phase: number
   happy: number
+  /** Seconds left of the happy ^ ^ eyes (0.6 s after a click or an animal waking up). */
+  smileT: number
   // measured motion of the drawn position (px/s, px/s²)
   drawnX: number
   drawnY: number
@@ -91,6 +93,8 @@ export type Pose = {
   pupilX: number
   pupilY: number
   lid: number
+  /** 0 = eyes open, 1 = happy ^ ^ eyes. */
+  smile: number
   lantern: number
   flame: number
   chestGlow: number
@@ -125,6 +129,7 @@ export function createAnimator(start: { x: number; y: number; k: number; alpha: 
     wing: wingPose('hover'),
     phase: 0,
     happy: 0,
+    smileT: 0,
     drawnX: start.x,
     drawnY: start.y,
     vx: 0,
@@ -181,6 +186,24 @@ export function goTo(a: Animator, target: Target, reduced: boolean): void {
 /** The visitor clicked Üki: a happy flap and a little hop. */
 export function poke(a: Animator): void {
   a.happy = 1.4
+  smile(a)
+}
+
+/** How long the happy ^ ^ eyes last. */
+export const SMILE_S = 0.6
+const SMILE_IN_S = 0.1
+const SMILE_OUT_S = 0.12
+
+/** Happy eyes for 0.6 s (a click, an animal waking up). */
+export function smile(a: Animator): void {
+  a.smileT = SMILE_S
+}
+
+/** 0..1 how much the eyes are ^ ^, `left` seconds before the happy moment ends. Quick in, quick out. */
+export function smileAmount(left: number): number {
+  if (!(left > 0)) return 0
+  const e = (x: number) => clamp(x, 0, 1) * clamp(x, 0, 1) * (3 - 2 * clamp(x, 0, 1))
+  return Math.min(e((SMILE_S - left) / SMILE_IN_S), e(left / SMILE_OUT_S))
 }
 
 export function isSettled(a: Animator): boolean {
@@ -241,6 +264,7 @@ export function stepAnimator(a: Animator, rawDt: number, input: Input): Pose {
     a.happy = Math.max(0, a.happy - dt)
     if (!f && !reduced) mode = 'happy'
   }
+  if (a.smileT > 0) a.smileT = Math.max(0, a.smileT - dt)
   const hop = !reduced && a.happy > 0 ? Math.sin(Math.PI * (1 - a.happy / 1.4)) : 0
 
   // ---- Idle drift, so he never hangs perfectly still in the air ----
@@ -342,6 +366,7 @@ export function stepAnimator(a: Animator, rawDt: number, input: Input): Pose {
     pupilX: a.pupilX.x,
     pupilY: a.pupilY.x,
     lid: blink,
+    smile: smileAmount(a.smileT),
     // A truly hanging lantern stays plumb a little against the owl's own roll.
     lantern: a.lantern.a * DEG - a.bank.x * 0.6,
     flame: 1 + 0.08 * Math.sin(t * 9) + 0.05 * Math.sin(t * 14.3),

@@ -47,32 +47,6 @@ export function mirrorPoints(pts: readonly Pt[], axis = 300): Pt[] {
   return pts.map(([x, y]) => [2 * axis - x, y])
 }
 
-/** A long soft feather (leaf) from (ox, oy) toward -x, `len` long and `width` wide. */
-export function featherPath(ox: number, oy: number, len: number, width: number, seed: number): string {
-  const rand = seededRandom(seed)
-  const j = () => (rand() - 0.5) * 3
-  const w = width / 2
-  const f = (v: number) => v.toFixed(1)
-  return (
-    `M${f(ox)},${f(oy)}` +
-    `C${f(ox - len * 0.25)},${f(oy - w * 1.1 + j())} ${f(ox - len * 0.75)},${f(oy - w * 0.9 + j())} ${f(ox - len)},${f(oy + j())}` +
-    `C${f(ox - len * 0.78)},${f(oy + w * 1.0 + j())} ${f(ox - len * 0.28)},${f(oy + w * 1.1 + j())} ${f(ox)},${f(oy)}Z`
-  )
-}
-
-/** The same feather pointing down from (ox, oy). */
-export function featherDownPath(ox: number, oy: number, len: number, width: number, seed: number): string {
-  const rand = seededRandom(seed)
-  const j = () => (rand() - 0.5) * 3
-  const w = width / 2
-  const f = (v: number) => v.toFixed(1)
-  return (
-    `M${f(ox)},${f(oy)}` +
-    `C${f(ox + w * 1.1 + j())},${f(oy + len * 0.25)} ${f(ox + w * 0.9 + j())},${f(oy + len * 0.75)} ${f(ox + j())},${f(oy + len)}` +
-    `C${f(ox - w * 1.0 + j())},${f(oy + len * 0.78)} ${f(ox - w * 1.1 + j())},${f(oy + len * 0.28)} ${f(ox)},${f(oy)}Z`
-  )
-}
-
 /** One path of small "u" scallops in rows, kept inside an ellipse (the chest). */
 export function scallopRows(cx: number, cy: number, rx: number, ry: number, rows: number, rowGap: number, w: number, seed: number): string {
   const rand = seededRandom(seed)
@@ -95,69 +69,131 @@ export function scallopRows(cx: number, cy: number, rx: number, ry: number, rows
 }
 
 // ---- Üki's outlines (drawing space 600 x 560, centred on x = 300) ----
+// Chibi proportions: a big round head (about 55% of his height without the lantern),
+// a small egg-shaped body, short rounded ear tufts, paddle wings, three short tail feathers.
 
+/** An egg: the lower half is a little wider than the upper half. */
+export function eggPoints(cx: number, cy: number, rx: number, ry: number, n: number, seed: number, amount: number): Pt[] {
+  const pts: Pt[] = []
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 - Math.PI / 2
+    pts.push([cx + Math.cos(a) * rx * (1 + 0.09 * Math.sin(a)), cy + Math.sin(a) * ry])
+  }
+  return jitter(pts, seed, amount)
+}
+
+/** A rounded paddle feather from (ox, oy) toward -x: a blunt, soft tip, not a point. */
+export function paddlePath(ox: number, oy: number, len: number, width: number): string {
+  const w = width / 2
+  const f = (v: number) => v.toFixed(1)
+  return (
+    `M${f(ox)},${f(oy)}` +
+    `C${f(ox - len * 0.3)},${f(oy - w * 1.05)} ${f(ox - len * 0.97)},${f(oy - w * 0.85)} ${f(ox - len)},${f(oy)}` +
+    `C${f(ox - len * 0.97)},${f(oy + w * 0.85)} ${f(ox - len * 0.3)},${f(oy + w * 1.05)} ${f(ox)},${f(oy)}Z`
+  )
+}
+
+/** The same rounded feather hanging down from (ox, oy). */
+export function paddleDownPath(ox: number, oy: number, len: number, width: number): string {
+  const w = width / 2
+  const f = (v: number) => v.toFixed(1)
+  return (
+    `M${f(ox)},${f(oy)}` +
+    `C${f(ox + w * 1.05)},${f(oy + len * 0.3)} ${f(ox + w * 0.85)},${f(oy + len * 0.97)} ${f(ox)},${f(oy + len)}` +
+    `C${f(ox - w * 0.85)},${f(oy + len * 0.97)} ${f(ox - w * 1.05)},${f(oy + len * 0.3)} ${f(ox)},${f(oy)}Z`
+  )
+}
+
+/** Where the drawing's content starts and ends (ear tips, bottom of the lantern). */
+export const DRAW_TOP = 60
+export const DRAW_BOTTOM = 544
+
+// Pivots of the rig (drawing units).
+export const NECK = { x: 300, y: 300 } as const
+export const EAR_L_PIVOT = { x: 244, y: 104 } as const
+export const EAR_R_PIVOT = { x: 356, y: 104 } as const
 export const BODY_CX = 300
-export const BODY_CY = 335
+export const BODY_CY = 384
+export const BODY_CENTER = { x: BODY_CX, y: BODY_CY } as const
+/** Where the toes hold the lantern string. */
+export const LANTERN_PIVOT = { x: 300, y: 476 } as const
+/** The lantern is drawn at this scale around the toes (small: Üki is the star, not the lantern). */
+export const LANTERN_SCALE = 0.7
 
-export const BODY_PATH = smoothClosed(ellipsePoints(BODY_CX, BODY_CY, 88, 98, 22, 11, 1.6, 4))
-export const HEAD_PATH = smoothClosed(ellipsePoints(300, 224, 100, 78, 22, 23, 1.6, 4))
+export const BODY_PATH = smoothClosed(eggPoints(BODY_CX, BODY_CY, 78, 92, 22, 11, 1.2))
+export const HEAD = { cx: 300, cy: 190, rx: 126, ry: 108 } as const
+export const HEAD_PATH = smoothClosed(ellipsePoints(HEAD.cx, HEAD.cy, HEAD.rx, HEAD.ry, 24, 23, 0.8, 1.5))
 
-const EAR_LEFT: Pt[] = [
-  [230, 178],
-  [219, 142],
-  [209, 100],
-  [204, 58],
-  [224, 80],
-  [243, 108],
-  [262, 148],
-  [270, 178],
+/** Short, soft, rounded tufts, tilted outward. The tip is at the top outer corner. */
+const TUFT_LEFT: Pt[] = [
+  [238, 114],
+  [224, 98],
+  [213, 80],
+  [215, 66],
+  [228, 61],
+  [244, 68],
+  [259, 86],
+  [268, 106],
 ]
-export const EAR_LEFT_PATH = smoothClosed(jitter(EAR_LEFT, 5, 1.2))
-export const EAR_RIGHT_PATH = smoothClosed(jitter(mirrorPoints(EAR_LEFT), 6, 1.2))
-/** Dark inner stripe of an ear. */
-export const EAR_LEFT_STRIPE = 'M226,150C222,124 215,98 211,74C226,94 238,118 248,152Z'
-export const EAR_RIGHT_STRIPE = 'M374,150C378,124 385,98 389,74C374,94 362,118 352,152Z'
+export const EAR_LEFT_PATH = smoothClosed(jitter(TUFT_LEFT, 5, 0.8))
+export const EAR_RIGHT_PATH = smoothClosed(jitter(mirrorPoints(TUFT_LEFT), 6, 0.8))
+/** A lighter, softer patch inside each tuft. */
+export const EAR_LEFT_STRIPE = 'M232,98C226,88 224,78 229,73C238,77 246,87 251,100Z'
+export const EAR_RIGHT_STRIPE = 'M368,98C374,88 376,78 371,73C362,77 354,87 349,100Z'
 
-/** Inner wing in its own coordinates: shoulder at (0,0), wrist at (-148,0), pointing toward -x. */
+/** Inner wing in its own coordinates: shoulder at (0,0), a soft round paddle pointing toward -x. */
 const WING: Pt[] = [
-  [12, -36],
-  [-50, -52],
-  [-112, -46],
-  [-152, -22],
-  [-160, 4],
-  [-142, 32],
-  [-96, 46],
-  [-40, 50],
-  [12, 40],
+  [10, -30],
+  [-28, -44],
+  [-72, -42],
+  [-104, -22],
+  [-112, 2],
+  [-98, 26],
+  [-62, 40],
+  [-20, 40],
+  [10, 30],
 ]
-export const WING_PATH = smoothClosed(jitter(WING, 9, 1.5))
-export const WRIST = { x: -148, y: 2 } as const
-export const WING_SCALLOPS = scallopRows(-70, 0, 78, 44, 3, 17, 24, 31)
+export const WING_PATH = smoothClosed(jitter(WING, 9, 1.0))
+export const WRIST = { x: -96, y: 2 } as const
+export const WING_SCALLOPS = scallopRows(-52, 0, 54, 36, 2, 18, 18, 31)
 
+/** Four short, rounded paddle feathers fanned from the wrist: a scalloped wing edge. */
 export const PRIMARIES = [
-  { len: 128, width: 34 },
-  { len: 142, width: 36 },
-  { len: 150, width: 36 },
-  { len: 146, width: 36 },
-  { len: 134, width: 34 },
-  { len: 118, width: 30 },
-].map((f, i) => ({ ...f, d: featherPath(WRIST.x, WRIST.y, f.len, f.width, 40 + i) }))
+  { len: 66, width: 30 },
+  { len: 74, width: 32 },
+  { len: 74, width: 32 },
+  { len: 64, width: 30 },
+].map((f) => ({ ...f, d: paddlePath(WRIST.x, WRIST.y, f.len, f.width) }))
 
-export const TAIL_PIVOT = { x: 300, y: 408 } as const
+export const TAIL_PIVOT = { x: 300, y: 450 } as const
+/** Three short rounded tail feathers. */
 export const TAIL_FEATHERS = [
-  { angle: -34, len: 100, width: 30 },
-  { angle: -17, len: 108, width: 32 },
-  { angle: 0, len: 112, width: 32 },
-  { angle: 17, len: 108, width: 32 },
-  { angle: 34, len: 100, width: 30 },
-].map((f, i) => ({ ...f, d: featherDownPath(TAIL_PIVOT.x, TAIL_PIVOT.y, f.len, f.width, 60 + i) }))
+  { angle: -24, len: 46, width: 28 },
+  { angle: 0, len: 50, width: 30 },
+  { angle: 24, len: 46, width: 28 },
+].map((f) => ({ ...f, d: paddleDownPath(TAIL_PIVOT.x, TAIL_PIVOT.y, f.len, f.width) }))
 
-export const CHEST_SCALLOPS = scallopRows(BODY_CX, BODY_CY + 14, 88, 98, 6, 22, 24, 77)
-export const BELLY_FLUFF = scallopRows(BODY_CX, BODY_CY + 60, 60, 40, 2, 15, 16, 78)
+/** The cream belly with a soft scalloped edge, and small "u" feather marks on it. */
+export const BELLY_PATH = smoothClosed(ellipsePoints(300, 404, 52, 66, 20, 41, 0.6, 5))
+export const CHEST_SCALLOPS = scallopRows(300, 408, 50, 62, 4, 19, 18, 77)
+export const BELLY_FLUFF = ''
 
-/** Feather marks on the forehead, between the ear tufts. */
-export const FOREHEAD_MARKS = 'M268,166q4,10 9,2M290,160q4,11 9,2M312,160q4,11 9,2M334,166q4,10 9,2M279,176q4,8 8,1M323,176q4,8 8,1'
+/** A few tiny soft marks on the forehead between the tufts. */
+export const FOREHEAD_MARKS = 'M278,120q4,7 8,0M296,116q4,7 8,0M314,120q4,7 8,0'
 
-export const EYE = { r: 40, lx: 252, rx: 348, y: 226 } as const
+/** Very big round eyes in a heart-shaped facial disc. */
+export const EYE = { r: 42, lx: 244, rx: 356, y: 204 } as const
+export const FACE_DISC_PATH =
+  'M300,176C292,150 262,138 236,146C206,156 190,184 192,212C194,244 232,262 270,264C284,266 294,272 300,278C306,272 316,266 330,264C368,262 406,244 408,212C410,184 394,156 364,146C338,138 308,150 300,176Z'
+/** Pink blush ovals on the cheeks. */
+export const BLUSH = [
+  { cx: 214, cy: 254, rx: 17, ry: 10 },
+  { cx: 386, cy: 254, rx: 17, ry: 10 },
+] as const
+export const BEAK_PATH = 'M289,231C291,225 309,225 311,231C312,241 306,252 300,257C294,252 288,241 289,231Z'
 
-export const BEAK_PATH = 'M286,246C288,237 312,237 314,246C315,256 307,267 300,278C293,267 285,256 286,246Z'
+/** A happy eye: an upward curve (^) the width of the eye. */
+export function happyEyePath(cx: number, y: number, r: number): string {
+  const w = r * 0.62
+  return `M${cx - w},${y + r * 0.2}Q${cx},${y - r * 0.62} ${cx + w},${y + r * 0.2}`
+}

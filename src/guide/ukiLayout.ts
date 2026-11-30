@@ -3,15 +3,19 @@
 
 import type { Stage } from '../opening/openingStore.ts'
 import type { Vec } from './motion/flight.ts'
-import { clamp } from './motion/spring.ts'
+import { DRAW_BOTTOM, DRAW_TOP } from './ukiShapes.ts'
 
 /** Size of the drawing's coordinate system (see UkiArt). */
 export const VIEW_W = 600
 export const VIEW_H = 560
 /** Ear tips to the bottom of the lantern. */
-export const OWL_H = 430
+export const OWL_H = DRAW_BOTTOM - DRAW_TOP
 /** Wing tip to wing tip when fully spread. */
-export const OWL_W = 560
+export const OWL_W = 500
+/** Üki's height at the welcome in front of the doors, share of the screen height (at most). */
+export const WELCOME_HEIGHT = 0.22
+/** Üki's height in the hall, px. */
+export const HALL_HEIGHT_PX = 120
 
 export type Viewport = { w: number; h: number }
 
@@ -26,9 +30,9 @@ export type Target = {
   alpha: number
 }
 
-/** Pixels per drawing unit at welcome size: Üki fills ~40% of the height, never wider than the screen. */
+/** Pixels per drawing unit at welcome size: Üki fills at most 22% of the height, never wider than the screen. */
 export function baseScale(vp: Viewport): number {
-  return Math.min((vp.h * 0.4) / OWL_H, (vp.w * 0.92) / OWL_W)
+  return Math.min((vp.h * WELCOME_HEIGHT) / OWL_H, (vp.w * 0.92) / OWL_W)
 }
 
 /** Where Üki enters from at the start: just off the right edge, a little above the middle. */
@@ -40,7 +44,7 @@ export function enterFrom(vp: Viewport): Vec {
 const SUBTITLE_HALF = 352 + 24
 
 function hallK(vp: Viewport): number {
-  return clamp(vp.h * 0.2, 130, 230) / (OWL_H * baseScale(vp))
+  return HALL_HEIGHT_PX / (OWL_H * baseScale(vp))
 }
 
 /** Home in the hall: bottom-left, beside the subtitle line (above it on narrow screens). */
@@ -51,7 +55,7 @@ export function hallHome(vp: Viewport): Vec {
   const gap = vp.w / 2 - SUBTITLE_HALF
   const bottom = vp.h - Math.max(vp.h * 0.05, 24)
   // The lantern hangs below the drawing's centre, so lift the centre to keep it on screen.
-  if (gap > halfW * 2 + 24) return { x: gap / 2, y: bottom - (OWL_H * s) / 2 - 45 * s }
+  if (gap > halfW * 2 + 24) return { x: gap / 2, y: bottom - (DRAW_BOTTOM - VIEW_H / 2) * s }
   return { x: Math.max(halfW + 12, vp.w * 0.16), y: vp.h * 0.7 }
 }
 

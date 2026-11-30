@@ -2,7 +2,7 @@
 
 import { PRIMARY_COUNT, type Pose } from './ukiAnimator.ts'
 import { VIEW_H, VIEW_W } from './ukiLayout.ts'
-import { EYE, TAIL_FEATHERS, TAIL_PIVOT, WRIST } from './ukiShapes.ts'
+import { BODY_CENTER, EAR_L_PIVOT, EAR_R_PIVOT, EYE, LANTERN_PIVOT, NECK, TAIL_FEATHERS, TAIL_PIVOT, WRIST } from './ukiShapes.ts'
 
 type Side = 'left' | 'right'
 
@@ -24,18 +24,20 @@ export type Rig = {
   pupilR: SVGGElement
   lidL: SVGGElement
   lidR: SVGGElement
+  /** The open eye (disc, pupil, lid) and the happy ^ curve of each side. */
+  openL: SVGGElement
+  openR: SVGGElement
+  smileL: SVGElement
+  smileR: SVGElement
   lantern: SVGGElement
   glow: SVGGElement
   flame: SVGElement
   chestGlow: SVGElement
 }
 
-/** Pivot points (drawing units). */
-const NECK = { x: 300, y: 290 }
-const EAR_L = { x: 250, y: 176 }
-const EAR_R = { x: 350, y: 176 }
-const LANTERN_PIVOT = { x: 300, y: 448 }
-const BODY_CENTER = { x: 300, y: 335 }
+/** Pivot points (drawing units) live with the shapes, in ukiShapes. */
+const EAR_L = EAR_L_PIVOT
+const EAR_R = EAR_R_PIVOT
 
 function get<T extends Element>(svg: SVGSVGElement, name: string): T {
   const el = svg.querySelector(`[data-rig="${name}"]`)
@@ -62,6 +64,10 @@ export function collectRig(svg: SVGSVGElement): Rig {
     pupilR: get(svg, 'pupilR'),
     lidL: get(svg, 'lidL'),
     lidR: get(svg, 'lidR'),
+    openL: get(svg, 'openL'),
+    openR: get(svg, 'openR'),
+    smileL: get(svg, 'smileL'),
+    smileR: get(svg, 'smileR'),
     lantern: get(svg, 'lantern'),
     glow: get(svg, 'glow'),
     flame: get(svg, 'flame'),
@@ -112,6 +118,11 @@ export function applyPose(rig: Rig, pose: Pose): void {
   const lid = `translate(0 ${n(lidY)})`
   rig.lidL.setAttribute('transform', lid)
   rig.lidR.setAttribute('transform', lid)
+  // Happy moments: the open eyes give way to ^ ^.
+  rig.openL.setAttribute('opacity', n(1 - pose.smile))
+  rig.openR.setAttribute('opacity', n(1 - pose.smile))
+  rig.smileL.setAttribute('opacity', n(pose.smile))
+  rig.smileR.setAttribute('opacity', n(pose.smile))
 
   const swing = rot(pose.lantern, LANTERN_PIVOT.x, LANTERN_PIVOT.y)
   rig.lantern.setAttribute('transform', swing)

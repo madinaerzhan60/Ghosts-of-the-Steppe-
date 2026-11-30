@@ -7,7 +7,7 @@ import { nearestCase } from '../scene/nearestCase'
 import { screenLayout } from '../ui/screenLayout'
 import type { Vec } from './motion/flight'
 import { SPOT, spotForCamera, type GuideSpot } from './guideSpots'
-import { createAnimator, goTo, isSettled, poke, stepAnimator, type Animator } from './ukiAnimator'
+import { createAnimator, goTo, isSettled, poke, smile, stepAnimator, type Animator } from './ukiAnimator'
 import { UkiArt } from './UkiArt'
 import { baseScale, enterFrom, planTarget, type Side } from './ukiLayout'
 import { applyPose, collectRig, sizeRig, type Rig } from './ukiRig'
@@ -90,6 +90,9 @@ function UkiStage(props: Props) {
     let size = { w: -1, h: -1 }
     let arrivedKey: string | null = null
     let arrivedSpot: GuideSpot | null = null
+    /** How many animals are awake: when it grows, an animal has just woken and Üki is happy. */
+    const awakeCount = () => Object.values(awake.phases).filter((p) => p === 'ghost').length
+    let ghosts = awakeCount()
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame)
@@ -98,6 +101,10 @@ function UkiStage(props: Props) {
       if (!a || !rig) return
       const dt = last ? (now - last) / 1000 : 1 / 60
       last = now
+
+      const nowAwake = awakeCount()
+      if (nowAwake > ghosts) smile(a)
+      ghosts = nowAwake
 
       const vp = { w: window.innerWidth, h: window.innerHeight }
       const unit = baseScale(vp)
