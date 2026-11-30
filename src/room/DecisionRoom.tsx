@@ -14,11 +14,8 @@ import { StoryScene } from './story/StoryScene'
 import { StoryTitle } from './story/StoryTitle'
 import { storyFor } from './story/storyScenes'
 import { ROOM_TEXT } from './roomText'
-import { storyTargets } from './storyLive'
 import './room.css'
 
-/** The cub appears this long after the room opens (the scene fades in first). */
-const CUB_DELAY_MS = 3500
 /** After the last epilogue line has appeared: time to read it, then the lines fade. */
 const LAST_LINE_HOLD_MS = 4200
 /** Fade of the lines (see room.css), then the final image is held in silence. */
@@ -88,19 +85,6 @@ export function DecisionRoom({ onExit }: { /** Opened from the hall: lets the vi
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [flow.phase, skipTitle])
-
-  // The cub appears a few seconds into the prologue (and again after "Live her life again").
-  useEffect(() => {
-    if (flow.phase !== 'prologue') return
-    storyTargets.cub = false
-    const id = window.setTimeout(() => (storyTargets.cub = true), CUB_DELAY_MS)
-    return () => window.clearTimeout(id)
-  }, [flow.phase])
-
-  // The epilogue's image plays from the epilogue on and stays through the ending.
-  useEffect(() => {
-    storyTargets.epilogue = flow.phase === 'epilogue' || flow.phase === 'bridge' || flow.phase === 'ending' ? mood : null
-  }, [flow.phase, mood])
 
   // Epilogue: lines, then 3 seconds of silence with only the final image, then Üki.
   useEffect(() => {

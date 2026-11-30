@@ -1,22 +1,5 @@
 /* Decision room UI. Colours come from the shared palette variables (--color-*). */
 
-/* Above the hall (and its interface) when opened from there. */
-.room-canvas {
-  position: fixed !important;
-  inset: 0;
-  z-index: 50;
-  animation: room-fade-in 3s ease both;
-}
-
-@keyframes room-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 .room-ui {
   position: fixed;
   inset: 0;
@@ -445,7 +428,6 @@
   }
 
 @media (prefers-reduced-motion: reduce) {
-  .room-canvas,
   .room-decision,
   .room-ending,
   .room-continue,
